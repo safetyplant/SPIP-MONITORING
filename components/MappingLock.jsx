@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 // Layar kunci Mapping. Kata sandi = kata sandi login aplikasi.
-export function LockScreen() {
+export function LockScreen({ title = 'Mapping Detail Jenis & Lokasi terkunci', hint = 'Masukkan kata sandi yang sama dengan kata sandi login untuk membuka data.' }) {
   const router = useRouter();
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');
@@ -31,8 +31,8 @@ export function LockScreen() {
         <div className="lock-ic" aria-hidden="true">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
         </div>
-        <h1>Mapping Detail Jenis &amp; Lokasi terkunci</h1>
-        <p className="muted">Masukkan kata sandi yang sama dengan kata sandi login untuk membuka data aset.</p>
+        <h1>{title}</h1>
+        <p className="muted">{hint}</p>
         <label className="field">
           <span>Kata sandi</span>
           <input type="password" autoFocus autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} />

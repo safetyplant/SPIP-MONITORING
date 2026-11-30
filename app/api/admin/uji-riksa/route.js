@@ -1,0 +1,61 @@
+import { NextResponse } from 'next/server';
+import { db } from '@/lib/db';
+import { isUnlockedReq } from '@/lib/guard';
+import { normalizeRow, rowErrors, unitKeyOf } from '@/lib/ujiriksa';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const bad = (error, status = 400) => NextResponse.json({ error }, { status });
+
+// Simpan hasil pratinjau (maks 300 baris). Baris dengan unit dan tanggal berlaku yang sama diperbarui, bukan digandakan.
+export async function POST(req) {
+  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci dengan kata sandi login.', 423);
+  const body = await req.json().catch(() => null);
+  if (!body || !Array.isArray(body.rows)) return bad('Data tidak terbaca.');
+  if (!body.rows.length) return bad('Tidak ada baris untuk disimpan.');
+  if (body.rows.length > 300) return bad('Maksimal 300 baris per simpan.');
+  const rows = body.rows.map(normalizeRow);
+  const errs = [];
+  rows.forEach((r, i) => rowErrors(r).forEach((m) => errs.push(`Baris ${i + 1}: ${m}`)));
+  if (errs.length) return bad(errs.slice(0, 8).join('. '));
+
+  const sql = db();
+  const codes = [...new Set(rows.map((r) => r.kode_unit.toUpperCase()).filter(Boolean))];
+  const found = codes.length ? await sql`SELECT id, upper(kode_aset) AS k FROM assets WHERE upper(kode_aset) = ANY(${codes}::text[])` : [];
+  const byCode = new Map();
+  found.forEach((a) => { if (!byCode.has(a.k)) byCode.set(a.k, a.id); });
+
+  const payload = rows.map((r) => {
+    const asset_id = byCode.get(r.kode_unit.toUpperCase()) || null;
+    return { ...r, asset_id, unit_key: unitKeyOf({ ...r, asset_id }) };
+  });
+  // Dua baris dalam satu kiriman dengan kunci sama akan bentrok pada ON CONFLICT; ambil yang terakhir.
+  const uniq = new Map();
+  payload.forEach((p) => uniq.set(`${p.unit_key}|${p.berlaku_sampai}`, p));
+
+  await sql.query(
+    `INSERT INTO uji_riksa (unit_key, asset_id, kode_unit, jenis_alat, merk_type, no_seri, kapasitas, lokasi, no_surat,
+                            jenis_pemeriksaan, tanggal_uji, berlaku_sampai, penerbit, catatan)
+     SELECT x.unit_key, x.asset_id, x.kode_unit, x.jenis_alat, x.merk_type, x.no_seri, x.kapasitas, x.lokasi, x.no_surat,
+            x.jenis_pemeriksaan, NULLIF(x.tanggal_uji, '')::date, x.berlaku_sampai::date, x.penerbit, x.catatan
+       FROM jsonb_to_recordset($1::jsonb) AS x(unit_key text, asset_id bigint, kode_unit text, jenis_alat text, merk_type text,
+            no_seri text, kapasitas text, lokasi text, no_surat text, jenis_pemeriksaan text, tanggal_uji text,
+            berlaku_sampai text, penerbit text, catatan text)
+     ON CONFLICT (unit_key, berlaku_sampai) DO UPDATE SET
+       asset_id = EXCLUDED.asset_id, kode_unit = EXCLUDED.kode_unit, jenis_alat = EXCLUDED.jenis_alat,
+       merk_type = EXCLUDED.merk_type, no_seri = EXCLUDED.no_seri, kapasitas = EXCLUDED.kapasitas, lokasi = EXCLUDED.lokasi,
+       no_surat = EXCLUDED.no_surat, jenis_pemeriksaan = EXCLUDED.jenis_pemeriksaan, tanggal_uji = EXCLUDED.tanggal_uji,
+       penerbit = EXCLUDED.penerbit, catatan = EXCLUDED.catatan, updated_at = now()`,
+    [JSON.stringify([...uniq.values()])]);
+  return NextResponse.json({ ok: true, saved: uniq.size, linked: [...uniq.values()].filter((p) => p.asset_id).length });
+}
+
+export async function DELETE(req) {
+  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci dengan kata sandi login.', 423);
+  const body = await req.json().catch(() => null);
+  const id = Number(body && body.id);
+  if (!Number.isInteger(id) || id <= 0) return bad('ID tidak valid.');
+  await db()`DELETE FROM uji_riksa WHERE id = ${id}`;
+  return NextResponse.json({ ok: true });
+}

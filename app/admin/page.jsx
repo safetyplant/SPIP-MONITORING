@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import PptExport from '@/components/PptExport';
+import { loadAllLatestCounts } from '@/lib/ujiriksa';
 import FilterForm from '@/components/FilterForm';
 import KatBadge from '@/components/KatBadge';
 import Logos from '@/components/Logos';
@@ -57,7 +58,7 @@ function Panel({ title, children }) {
 
 export default async function Page({ searchParams }) {
   const f = parseFilters(searchParams);
-  const [options, totalRows, byKat, byJenis, byDetail, meta] = await Promise.all([
+  const [options, totalRows, byKat, byJenis, byDetail, meta, uji] = await Promise.all([
     filterOptions(),
     statsBy(f, []),
     statsBy(f, ['kategori']),
@@ -66,6 +67,7 @@ export default async function Page({ searchParams }) {
     db()`SELECT COUNT(*)::int AS n,
                 to_char(MAX(updated_at) AT TIME ZONE 'Asia/Jakarta', 'DD/MM/YYYY HH24:MI:SS') AS refreshed
            FROM assets`,
+    loadAllLatestCounts().catch(() => ({ ok: 0, soon: 0, exp: 0, total: 0 })),
   ]);
   const total = totalRows[0];
 
@@ -117,6 +119,11 @@ export default async function Page({ searchParams }) {
         <h1>Dashboard Summary SPIP</h1>
       </header>
 
+      {uji.exp + uji.soon > 0 && (
+        <Link className="uji-alert noprint" href="/admin/uji-riksa">
+          <b>Uji riksa:</b> {uji.exp > 0 && <span className="pill st-exp">{uji.exp} kedaluwarsa</span>} {uji.soon > 0 && <span className="pill st-soon">{uji.soon} segera habis</span>} <span>Lihat daftar →</span>
+        </Link>
+      )}
       <FilterForm f={f} options={options} action="/admin" full lastRefresh={meta[0].refreshed} />
       <div className="row noprint" style={{ margin: '8px 0' }}>
         <PptExport query={qs({ type: 'dashboard', d: f.d, p: f.p, k: f.k, j: f.j, de: f.de, pr: f.pr, l: f.l, start: f.start, end: f.end })} label="Unduh dashboard (PPT)" />

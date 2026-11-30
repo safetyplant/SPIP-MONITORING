@@ -4,6 +4,8 @@ import { db } from '@/lib/db';
 import { TEMPLATES } from '@/lib/checklists';
 import { fmtDate } from '@/lib/format';
 import { baseUrl } from '@/lib/url';
+import { isUnlockedReq } from '@/lib/guard';
+import { loadLatest, loadHistory, statusOf, sisaText } from '@/lib/ujiriksa';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -30,6 +32,10 @@ function file(wb, name) {
 
 export async function GET(req) {
   const type = new URL(req.url).searchParams.get('type');
+  // Data master aset dan template impor ikut terkunci seperti halaman Data & Excel.
+  if ((type === 'assets' || type === 'template' || type === 'ujiriksa' || type === 'ujiriksa-template') && !(await isUnlockedReq(req))) {
+    return NextResponse.json({ error: 'Terkunci. Buka kunci di halaman Data & Excel dengan kata sandi login.' }, { status: 423 });
+  }
   const sql = db();
   const wb = XLSX.utils.book_new();
   const stamp = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
@@ -111,6 +117,28 @@ export async function GET(req) {
     });
     XLSX.utils.book_append_sheet(wb, sheet(aoa, [12, 12, 20, 12, 8, 12, 22, 22, 26, 14, 10, 12, 70, 10, 40]), 'Riwayat inspeksi');
     return file(wb, `riwayat-inspeksi-${stamp}.xlsx`);
+  }
+
+  if (type === 'ujiriksa-template') {
+    const head = ['Kode Unit', 'Jenis Alat', 'Merk / Type', 'No. Seri', 'Kapasitas', 'Lokasi', 'No. Surat / Sertifikat', 'Jenis Pemeriksaan', 'Tanggal Uji', 'Berlaku Sampai', 'Penerbit / PJK3', 'Catatan'];
+    const ex = [
+      ['CT0053', 'Truck Crane', 'AMCOVEBA / V8253S', 'A41614', '6.000 Kg', 'W. Yarder', '0128/S.PAA-TC/DRDT-KPP/II/2026', 'Berkala', '29/01/2026', '29/01/2027', 'PT Ghani Riksa Darma Technology', ''],
+      ['FR0922', 'Forklift', 'Komatsu / FD30T-17', '364826', '3.000 Kg', 'Workshop Hauling KM 25', '', 'Re-sertifikasi', '10/04/2025', '10/04/2026', 'Disnakertrans Kalteng', 'contoh, hapus baris ini'],
+    ];
+    XLSX.utils.book_append_sheet(wb, sheet([head, ...ex], [12, 22, 24, 16, 12, 22, 32, 16, 12, 14, 32, 30]), 'Uji Riksa');
+    const guide = [['Kolom', 'Isi', 'Wajib'], ['Kode Unit', 'Sama dengan Kode Unit di Mapping supaya terhubung ke aset', 'Kode unit atau No. Seri'], ['Jenis Alat', 'Mis. Truck Crane, Forklift, Air Receiver Tank', 'Ya'], ['Tanggal Uji', 'dd/mm/yyyy', 'Disarankan'], ['Berlaku Sampai', 'dd/mm/yyyy, dasar penentuan status expired', 'Ya'], ['Jenis Pemeriksaan', 'Pertama, Berkala, Re-sertifikasi, atau Setelah modifikasi / perbaikan', 'Opsional'], ['Catatan', 'Hapus baris contoh sebelum impor. Hasil impor tampil di pratinjau dulu, belum tersimpan.', '']];
+    XLSX.utils.book_append_sheet(wb, sheet(guide, [20, 80, 24]), 'Petunjuk');
+    return file(wb, 'template-uji-riksa.xlsx');
+  }
+
+  if (type === 'ujiriksa') {
+    const latest = await loadLatest({});
+    const hist = (await sql`SELECT kode_unit, jenis_alat, merk_type, no_seri, kapasitas, lokasi, no_surat, jenis_pemeriksaan, tanggal_uji::text AS tu, berlaku_sampai::text AS bs, penerbit, catatan FROM uji_riksa ORDER BY kode_unit, jenis_alat, berlaku_sampai DESC`);
+    const H = ['No.', 'Kode Unit', 'Jenis Alat', 'Merk / Type', 'No. Seri', 'Kapasitas', 'Lokasi', 'No. Surat', 'Jenis Pemeriksaan', 'Tanggal Uji', 'Berlaku Sampai', 'Sisa', 'Status', 'Penerbit / PJK3', 'Catatan'];
+    XLSX.utils.book_append_sheet(wb, sheet([H, ...latest.map((r, i) => [i + 1, r.kode_unit, r.jenis_alat, r.merk_type, r.no_seri, r.kapasitas, r.lokasi, r.no_surat, r.jenis_pemeriksaan, r.tanggal_uji ? fmtDate(r.tanggal_uji) : '', fmtDate(r.berlaku_sampai), sisaText(r.st.days), r.st.label, r.penerbit, r.catatan])], [5, 12, 24, 26, 18, 14, 22, 32, 16, 12, 14, 16, 14, 32, 30]), 'Status terbaru');
+    const H2 = ['Kode Unit', 'Jenis Alat', 'Merk / Type', 'No. Seri', 'Kapasitas', 'Lokasi', 'No. Surat', 'Jenis Pemeriksaan', 'Tanggal Uji', 'Berlaku Sampai', 'Penerbit / PJK3', 'Catatan'];
+    XLSX.utils.book_append_sheet(wb, sheet([H2, ...hist.map((r) => [r.kode_unit, r.jenis_alat, r.merk_type, r.no_seri, r.kapasitas, r.lokasi, r.no_surat, r.jenis_pemeriksaan, r.tu ? fmtDate(r.tu) : '', fmtDate(r.bs), r.penerbit, r.catatan])], [12, 24, 26, 18, 14, 22, 32, 16, 12, 14, 32, 30]), 'Semua riwayat');
+    return file(wb, `uji-riksa-${stamp}.xlsx`);
   }
 
   return NextResponse.json({ error: 'Tipe ekspor tidak dikenal.' }, { status: 400 });

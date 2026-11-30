@@ -12,6 +12,7 @@ const ITEMS = [
   ['/admin/temuan', 'Temuan'],
   ['/admin/qr', 'QR'],
   ['/admin/checklist', 'Checklist'],
+  ['/admin/uji-riksa', 'Uji Riksa'],
   ['/admin/import', 'Data & Excel'],
 ];
 

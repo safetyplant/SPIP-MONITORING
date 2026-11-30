@@ -11,8 +11,8 @@ export async function GET(req) {
   const sp = Object.fromEntries(new URL(req.url).searchParams.entries());
   const build = DECKS[sp.type];
   if (!build) return NextResponse.json({ error: 'Jenis laporan tidak dikenal' }, { status: 400 });
-  if (sp.type === 'mapping' && !(await isUnlockedReq(req))) {
-    return NextResponse.json({ error: 'Mapping terkunci. Buka kunci dengan kata sandi login.' }, { status: 423 });
+  if ((sp.type === 'mapping' || sp.type === 'ujiriksa') && !(await isUnlockedReq(req))) {
+    return NextResponse.json({ error: 'Terkunci. Buka kunci dengan kata sandi login.' }, { status: 423 });
   }
   try {
     const deck = await build(sp);

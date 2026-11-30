@@ -100,3 +100,10 @@ Logo KPP Mining, CISS, dan ASTO ada di `public/logos` (kpp.png, ciss.png, asto.p
 - **QR**: tombol Unduh PNG per aset dengan pratinjau yang bisa diedit; Unduh semua lewat PPT.
 - **PPT**: semua laporan (Dashboard, Achievement, Mapping, Riwayat, Riwayat unit, Temuan, QR, Daftar checklist) punya tombol PPT. Klik, edit di pratinjau (judul, isi sel, hapus/urut slide), lalu Unduh .pptx. Pustaka pptxgenjs ada di public/vendor (tidak perlu npm).
 - **Achievement** tanpa filter tanggal otomatis year to date.
+
+## Pembaruan v5
+
+- **Data & Excel terkunci**: sama seperti Mapping, dibuka dengan kata sandi login. Impor (API) dan unduhan Data aset serta Template impor juga ditolak server bila belum dibuka.
+- **Uji Riksa** (menu baru): daftar sertifikat terbaru per unit dengan status Berlaku, Segera habis (sisa 60 hari atau kurang), dan Kedaluwarsa; riwayat sertifikat per unit; tab uji riksa di halaman Riwayat unit; peringatan di Dashboard; unduh Excel dan PPT.
+- **Input dengan pratinjau**: Tambah / impor menampilkan semua baris di tabel yang bisa diedit (status dihitung langsung) dan baru tersimpan setelah tombol Simpan. Sumber: isi manual, impor Excel (template tersedia), atau draf dari dokumen sertifikat yang dilampirkan. Menyimpan butuh kunci yang sama dengan Mapping.
+- Tabel `uji_riksa` dibuat otomatis saat server mulai (db/migrations/003-uji-riksa.sql bila ingin manual).

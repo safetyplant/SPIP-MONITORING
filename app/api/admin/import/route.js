@@ -4,6 +4,7 @@ import { keyOf } from '@/lib/assetKey';
 import { db } from '@/lib/db';
 import { resolveKategori } from '@/lib/spip';
 import { isDate } from '@/lib/format';
+import { isUnlockedReq } from '@/lib/guard';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -54,6 +55,7 @@ const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
 // Impor bertahap: start (buat batch) -> rows (maks 500 baris per panggilan) -> finish (mode replace menonaktifkan aset yang tidak ada di file).
 export async function POST(req) {
+  if (!(await isUnlockedReq(req))) return bad('Data & Excel terkunci. Buka kunci dengan kata sandi login.', 423);
   const body = await req.json().catch(() => null);
   if (!body) return bad('Data tidak terbaca.');
   const sql = db();

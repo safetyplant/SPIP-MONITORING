@@ -5,6 +5,7 @@ import KatBadge from '@/components/KatBadge';
 import { db } from '@/lib/db';
 import { getTemplate } from '@/lib/checklists';
 import { monthlyMap } from '@/lib/history';
+import { loadHistory, statusOf, sisaText } from '@/lib/ujiriksa';
 import { MONTHS, fmtDate, jakartaToday } from '@/lib/format';
 import { SLUG_RE } from '@/lib/validate';
 
@@ -26,6 +27,7 @@ export default async function Page({ params }) {
   if (!a) notFound();
 
   const year = Number(jakartaToday().slice(0, 4));
+  const uji = await loadHistory({ assetId: a.id, unitKeys: a.kode_aset ? [`k:${a.kode_aset.toUpperCase()}`] : [] });
   const [rows, mm] = await Promise.all([
     sql`SELECT id, kind, inspected_on::text AS d, nrp, inspector_name, template_key, result, items, notes
           FROM inspections WHERE asset_id = ${a.id}
@@ -68,6 +70,39 @@ export default async function Page({ params }) {
           {jml} inspeksi tersimpan, {temuan} dengan temuan. Inspeksi terakhir: {fmtDate(a.last_inspection)}
           {a.has_finding && !a.followed_up ? ' · ada temuan belum follow up' : ''}.
         </p>
+      </section>
+
+      <section className="card">
+        <div className="row spread">
+          <h2>Uji riksa dan masa berlaku sertifikat</h2>
+          <Link className="btn sm noprint" href="/admin/uji-riksa/tambah">+ Tambah</Link>
+        </div>
+        {uji.length ? (
+          <div className="tscroll">
+            <table>
+              <thead><tr><th className="no">No</th><th>No. surat</th><th>Pemeriksaan</th><th>Tanggal uji</th><th>Berlaku sampai</th><th>Sisa</th><th>Status</th><th>Penerbit / PJK3</th></tr></thead>
+              <tbody>
+                {uji.map((u, i) => {
+                  const st = i === 0 ? statusOf(u.berlaku_sampai) : null;
+                  return (
+                    <tr key={u.id}>
+                      <td className="no">{i + 1}</td>
+                      <td>{u.no_surat || '–'}</td>
+                      <td>{u.jenis_pemeriksaan || '–'}</td>
+                      <td>{u.tanggal_uji ? fmtDate(u.tanggal_uji) : '–'}</td>
+                      <td><b>{fmtDate(u.berlaku_sampai)}</b></td>
+                      <td>{st ? sisaText(st.days) : '–'}</td>
+                      <td><span className={`pill st-${st ? st.key : 'old'}`}>{st ? st.label : 'Riwayat'}</span></td>
+                      <td>{u.penerbit || '–'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted">Belum ada data uji riksa untuk unit ini. Isi lewat tombol Tambah, pakai kode unit yang sama agar terhubung.</p>
+        )}
       </section>
 
       <section className="stack">
