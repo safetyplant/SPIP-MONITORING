@@ -1,11 +1,40 @@
 'use client';
 
+import { uploadPdf, MAX_PDF } from '@/lib/pdfClient';
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as XLSX from 'xlsx';
 import { JENIS_PEMERIKSAAN, rowErrors, statusOf, sisaText } from '@/lib/ujiShared';
 import { SAMPLE } from '@/lib/ujiSample';
+import { parseCertText } from '@/lib/ujiParse';
+
+
+let pdfjsPromise;
+function getPdfjs() {
+  if (!pdfjsPromise) {
+    pdfjsPromise = import(/* webpackIgnore: true */ '/vendor/pdf.min.mjs').then((m) => {
+      m.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+      return m;
+    });
+  }
+  return pdfjsPromise;
+}
+
+// Teks per halaman, baris dipisah berdasarkan penanda akhir baris dari PDF.
+async function pageTexts(file) {
+  const pdfjs = await getPdfjs();
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const out = [];
+  for (let i = 1; i <= doc.numPages; i += 1) {
+    const page = await doc.getPage(i);
+    const tc = await page.getTextContent();
+    let t = '';
+    tc.items.forEach((it) => { t += it.str + (it.hasEOL ? '\n' : ' '); });
+    out.push(t);
+  }
+  return out;
+}
 
 const pad = (n) => String(n).padStart(2, '0');
 const HEADS = {
@@ -79,6 +108,9 @@ export default function UjiEditor({ knownCodes = [], unlocked = true }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({ type: '', text: '' });
   const fileRef = useRef(null);
+  const pdfRef = useRef(null);
+  const [srcs, setSrcs] = useState([]); // { file, url }
+  const [viewer, setViewer] = useState(null); // { url, page }
   const known = useMemo(() => new Set(knownCodes.map((c) => String(c).toUpperCase())), [knownCodes]);
 
   const view = rows.map((r) => ({ r, err: rowErrors(r), st: statusOf(r.berlaku_sampai) }));
@@ -104,11 +136,65 @@ export default function UjiEditor({ knownCodes = [], unlocked = true }) {
     }
   }
 
+  async function onPdf(e) {
+    const files = Array.from((e.target.files) || []);
+    e.target.value = '';
+    if (!files.length) return;
+    setBusy(true);
+    setMsg({ type: '', text: 'Membaca PDF…' });
+    const newRows = [];
+    const newSrcs = [];
+    const notes = [];
+    for (const f of files) {
+      try {
+        const texts = await pageTexts(f);
+        const si = srcs.length + newSrcs.length;
+        newSrcs.push({ file: f, url: URL.createObjectURL(f) });
+        const parsed = texts.map((t, i) => ({ r: parseCertText(t), len: t.replace(/\s+/g, '').length, page: i + 1 }));
+        const scanned = parsed.filter((p) => p.len < 40).length >= Math.ceil(parsed.length * 0.7);
+        let made = 0;
+        if (scanned) {
+          parsed.slice(0, 40).forEach((p) => { newRows.push({ ...blank(), jenis_pemeriksaan: '', catatan: `PDF scan ${f.name} hal. ${p.page}`, _src: si, _page: p.page }); made += 1; });
+          notes.push(`${f.name}: PDF berupa gambar (scan), ${made} halaman jadi baris kosong. Isi dengan melihat PDF di tombol "PDF".`);
+        } else {
+          parsed.filter((p) => p.r).forEach((p) => { newRows.push({ ...blank(), ...p.r, catatan: `PDF ${f.name} hal. ${p.page}`, _src: si, _page: p.page }); made += 1; });
+          if (!made) { newRows.push({ ...blank(), jenis_pemeriksaan: '', catatan: `PDF ${f.name}`, _src: si, _page: 1 }); notes.push(`${f.name}: isi sertifikat tidak terbaca otomatis. Isi manual dengan melihat PDF.`); }
+          else notes.push(`${f.name}: ${made} sertifikat terbaca otomatis. Periksa hasilnya.`);
+        }
+        if (f.size > MAX_PDF) notes.push(`${f.name} lebih dari 25 MB, datanya tersimpan tanpa lampiran PDF.`);
+      } catch {
+        notes.push(`${f.name}: gagal dibaca.`);
+      }
+    }
+    setSrcs((s) => [...s, ...newSrcs]);
+    setRows((rs) => {
+      const keep = rs.length === 1 && !rs[0].jenis_alat && !rs[0].kode_unit && !rs[0].berlaku_sampai ? [] : rs;
+      return [...keep, ...newRows].slice(0, 300);
+    });
+    setMsg({ type: 'ok', text: notes.join(' ') || 'Tidak ada baris dari PDF.' });
+    setBusy(false);
+  }
+
   async function save() {
     setBusy(true);
     setMsg({ type: '', text: '' });
     try {
-      const res = await fetch('/api/admin/uji-riksa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rows }) });
+      // 1) unggah PDF yang dipakai baris (satu kali per file), 2) simpan baris dengan id file
+      const ids = {};
+      const used = [...new Set(rows.map((r) => r._src).filter((x) => x !== undefined && x !== null))];
+      for (const si of used) {
+        const s = srcs[si];
+        if (!s || s.file.size > MAX_PDF) continue;
+        setMsg({ type: '', text: `Mengunggah ${s.file.name}…` });
+        const up = await uploadPdf(s.file);
+        if (up.locked) { router.refresh(); return; }
+        ids[si] = up.id;
+      }
+      const payload = rows.map((r) => {
+        const { _src, _page, ...rest } = r;
+        return { ...rest, file_id: _src !== undefined && ids[_src] ? ids[_src] : undefined, file_page: _page };
+      });
+      const res = await fetch('/api/admin/uji-riksa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rows: payload }) });
       const data = await res.json().catch(() => ({}));
       if (res.status === 423) {
         router.refresh();
@@ -127,7 +213,10 @@ export default function UjiEditor({ knownCodes = [], unlocked = true }) {
     <div className="uji-ed">
       <div className="row uji-bar noprint">
         <button type="button" className="btn" onClick={() => setRows((r) => [...r, blank()])}>+ Tambah baris</button>
+        <button type="button" className="btn" onClick={() => setRows((rs) => { const k = rs.filter((r) => r.jenis_alat || r.kode_unit || r.berlaku_sampai || r.no_seri); return k.length ? k : [blank()]; })}>Hapus baris kosong</button>
         <button type="button" className="btn" onClick={() => fileRef.current && fileRef.current.click()}>Impor Excel</button>
+        <button type="button" className="btn" disabled={busy} onClick={() => pdfRef.current && pdfRef.current.click()}>Upload PDF</button>
+        <input ref={pdfRef} type="file" accept="application/pdf,.pdf" multiple hidden onChange={onPdf} />
         <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={onFile} />
         <a className="btn" href="/api/admin/export?type=ujiriksa-template">Template Excel</a>
         <button type="button" className="btn" onClick={() => { setRows(SAMPLE.map((s) => ({ ...s }))); setMsg({ type: 'ok', text: `${SAMPLE.length} draf dari dokumen terlampir dimuat. Periksa semua isian sebelum disimpan, terutama nomor surat dan kode unit.` }); }}>Muat draf dari dokumen terlampir</button>
@@ -155,6 +244,7 @@ export default function UjiEditor({ knownCodes = [], unlocked = true }) {
               <th>Penerbit / PJK3</th>
               <th>Catatan</th>
               <th>Status</th>
+              <th>PDF</th>
               <th />
             </tr>
           </thead>
@@ -184,17 +274,26 @@ export default function UjiEditor({ knownCodes = [], unlocked = true }) {
                     </>
                   )}
                 </td>
+                <td>{r._src !== undefined && srcs[r._src] ? <button type="button" className="btn sm" onClick={() => setViewer({ url: srcs[r._src].url, page: r._page || 1, name: srcs[r._src].file.name })}>Lihat</button> : <span className="muted">–</span>}</td>
                 <td><button type="button" className="btn sm" onClick={() => del(i)} aria-label={`Hapus baris ${i + 1}`}>×</button></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {viewer && (
+        <div className="pv-back" role="dialog" aria-modal="true" aria-label="PDF sertifikat" onClick={(e) => e.target === e.currentTarget && setViewer(null)}>
+          <div className="pv-modal">
+            <div className="pv-head"><b>{viewer.name} · halaman {viewer.page}</b><button type="button" className="btn sm" onClick={() => setViewer(null)}>Tutup</button></div>
+            <iframe title="PDF" src={`${viewer.url}#page=${viewer.page}&view=FitH`} style={{ flex: 1, border: 0, width: '100%' }} />
+          </div>
+        </div>
+      )}
       <datalist id="uji-codes">{knownCodes.slice(0, 2000).map((c) => <option key={c} value={c} />)}</datalist>
 
       <div className="row noprint" style={{ marginTop: 12 }}>
         <button type="button" className="btn primary" disabled={busy || nErr > 0 || !rows.length} onClick={save}>{busy ? 'Menyimpan…' : `Simpan ${rows.length} sertifikat`}</button>
-        <span className="muted small">Data baru belum tersimpan sebelum tombol ini ditekan. Baris dengan unit dan tanggal berlaku yang sama diperbarui, tidak digandakan.</span>
+        <span className="muted small">PDF yang berisi teks dibaca otomatis; PDF scan diisi manual sambil melihat PDF. Data baru belum tersimpan sebelum tombol ini ditekan. Baris dengan unit dan tanggal berlaku yang sama diperbarui, tidak digandakan.</span>
       </div>
     </div>
   );

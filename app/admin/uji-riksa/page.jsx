@@ -1,3 +1,4 @@
+import PdfLink from '@/components/PdfLink';
 import Link from 'next/link';
 import { loadLatest, loadJenisOptions, loadAllLatestCounts, sisaText, SOON_DAYS } from '@/lib/ujiriksa';
 import { fmtDate } from '@/lib/format';
@@ -83,7 +84,7 @@ export default async function Page({ searchParams }) {
           <thead>
             <tr>
               <th className="no">No</th><th>Kode unit</th><th>Jenis alat</th><th>Merk / type</th><th>No. seri</th><th>Kapasitas</th><th>Lokasi</th>
-              <th>No. surat</th><th>Pemeriksaan</th><th>Tanggal uji</th><th>Berlaku sampai</th><th>Sisa</th><th>Status</th><th>Penerbit / PJK3</th><th>Riwayat</th>
+              <th>No. surat</th><th>Pemeriksaan</th><th>Tanggal uji</th><th>Berlaku sampai</th><th>Sisa</th><th>Status</th><th>Penerbit / PJK3</th><th>PDF</th><th>Riwayat</th>
             </tr>
           </thead>
           <tbody>
@@ -103,6 +104,7 @@ export default async function Page({ searchParams }) {
                 <td>{sisaText(r.st.days)}</td>
                 <td><span className={`pill st-${r.st.key}`}>{r.st.label}</span></td>
                 <td>{r.penerbit || '–'}</td>
+                <td>{r.file_id ? <PdfLink id={r.file_id} page={r.file_page || 1} /> : '–'}</td>
                 <td>
                   <Link className="btn sm" href={`/admin/uji-riksa/unit?key=${encodeURIComponent(r.unit_key)}`}>{r.riwayat}× Riwayat</Link>
                   {r.slug && <Link className="btn sm" href={`/admin/riwayat/${r.slug}`}>Unit</Link>}
@@ -110,7 +112,7 @@ export default async function Page({ searchParams }) {
               </tr>
             ))}
             {!rows.length && (
-              <tr><td colSpan={15} className="muted" style={{ padding: 18 }}>
+              <tr><td colSpan={16} className="muted" style={{ padding: 18 }}>
                 {counts.total ? 'Tidak ada data pada filter ini.' : 'Belum ada data uji riksa. Isi lewat menu Data & Excel (terkunci dengan kata sandi login), atau muat draf dari dokumen sertifikat Anda.'}
               </td></tr>
             )}

@@ -1,3 +1,4 @@
+import PdfLink from '@/components/PdfLink';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { loadHistory, statusOf, sisaText } from '@/lib/ujiriksa';
@@ -24,7 +25,7 @@ export default async function Page({ searchParams }) {
       </div>
       <div className="tscroll">
         <table>
-          <thead><tr><th className="no">No</th><th>No. surat</th><th>Pemeriksaan</th><th>Tanggal uji</th><th>Berlaku sampai</th><th>Sisa</th><th>Status</th><th>Penerbit / PJK3</th><th>Catatan</th><th /></tr></thead>
+          <thead><tr><th className="no">No</th><th>No. surat</th><th>Pemeriksaan</th><th>Tanggal uji</th><th>Berlaku sampai</th><th>Sisa</th><th>Status</th><th>Penerbit / PJK3</th><th>Catatan</th><th>PDF</th><th /></tr></thead>
           <tbody>
             {rows.map((r, i) => {
               const st = i === 0 ? statusOf(r.berlaku_sampai) : { key: 'old', label: 'Diganti', days: null };
@@ -39,6 +40,7 @@ export default async function Page({ searchParams }) {
                   <td><span className={`pill st-${st.key}`}>{i === 0 ? st.label : 'Riwayat'}</span></td>
                   <td>{r.penerbit || '–'}</td>
                   <td>{r.catatan || '–'}</td>
+                  <td>{r.file_id ? <PdfLink id={r.file_id} page={r.file_page || 1} /> : '–'}</td>
                   <td><UjiDelete id={r.id} /></td>
                 </tr>
               );

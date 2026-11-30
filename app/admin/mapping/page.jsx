@@ -1,4 +1,3 @@
-import PptExport from '@/components/PptExport';
 import Link from 'next/link';
 import { EditBar, RowEdit } from '@/components/AssetEditor';
 import { LockScreen, RelockButton } from '@/components/MappingLock';
@@ -98,7 +97,6 @@ export default async function Page({ searchParams }) {
         <div className="row spread">
           <h1>Mapping Detail Jenis &amp; Lokasi</h1>
           <span className="row noprint">
-            <PptExport query={`?type=mapping&d=${encodeURIComponent(f.d)}&p=${encodeURIComponent(f.p)}&k=${encodeURIComponent(f.k)}&j=${encodeURIComponent(f.j)}&q=${encodeURIComponent(q)}`} label="Unduh PPT" />
             <RelockButton />
           </span>
         </div>

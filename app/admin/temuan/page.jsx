@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import FilterForm from '@/components/FilterForm';
 import KatBadge from '@/components/KatBadge';
-import PptExport from '@/components/PptExport';
 import { filterOptions, parseFilters } from '@/lib/stats';
 import { loadTemuan, temuanParams } from '@/lib/temuan';
 import { fmtDate } from '@/lib/format';
@@ -31,7 +30,6 @@ export default async function Page({ searchParams }) {
   const top = data.poinRank.slice(0, 15);
   const maxP = top[0]?.jumlah || 1;
   const keep = { start: f.start, end: f.end, k: f.k, j: f.j, d: f.d, st: tp.st, q: tp.q };
-  const deckQuery = qs({ type: 'temuan', ...keep });
 
   return (
     <>
@@ -43,7 +41,6 @@ export default async function Page({ searchParams }) {
               Peringkat temuan dari yang terbanyak dan tersering, periode {fmtDate(f.start)} s/d {fmtDate(f.end)} (bawaan: year to date). Saran pencegahan disusun otomatis dari isi temuan.
             </p>
           </div>
-          <PptExport query={deckQuery} label="Pratinjau & unduh PPT" />
         </div>
       </div>
 

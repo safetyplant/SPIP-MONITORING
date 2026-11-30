@@ -1,4 +1,3 @@
-import PptExport from '@/components/PptExport';
 import { qs } from '@/lib/qs';
 import FilterForm from '@/components/FilterForm';
 import KatBadge from '@/components/KatBadge';
@@ -113,9 +112,6 @@ export default async function Page({ searchParams }) {
         </p>
       </div>
       <FilterForm f={f} options={options} action="/admin/achievement" />
-      <div className="row noprint" style={{ margin: '8px 0' }}>
-        <PptExport query={qs({ type: 'achievement', d: f.d, p: f.p, k: f.k, j: f.j, de: f.de, pr: f.pr, l: f.l, start: f.start, end: f.end })} label="Unduh achievement (PPT)" />
-      </div>
 
       <section className="kpis" aria-label="Ringkasan ACH per kelompok">
         {kats.map(({ k, rows }) => {

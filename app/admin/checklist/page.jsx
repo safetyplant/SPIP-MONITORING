@@ -1,4 +1,3 @@
-import PptExport from '@/components/PptExport';
 import PrintButton from '@/components/PrintButton';
 import { TEMPLATES } from '@/lib/checklists';
 
@@ -14,8 +13,6 @@ export default function Page() {
             <p className="muted">{TEMPLATES.length} checklist. Dipilih otomatis sesuai jenis aset, dan bisa diganti saat inspeksi.</p>
           </div>
           <div className="row noprint">
-            <a className="btn" href="/api/admin/export?type=checklists">Unduh Excel</a>
-            <PptExport query="?type=checklist" label="Unduh PPT" />
             <PrintButton label="Cetak" />
           </div>
         </div>

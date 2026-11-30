@@ -107,3 +107,9 @@ Logo KPP Mining, CISS, dan ASTO ada di `public/logos` (kpp.png, ciss.png, asto.p
 - **Uji Riksa** (menu baru): daftar sertifikat terbaru per unit dengan status Berlaku, Segera habis (sisa 60 hari atau kurang), dan Kedaluwarsa; riwayat sertifikat per unit; tab uji riksa di halaman Riwayat unit; peringatan di Dashboard; unduh Excel dan PPT.
 - **Input dengan pratinjau**: Tambah / impor menampilkan semua baris di tabel yang bisa diedit (status dihitung langsung) dan baru tersimpan setelah tombol Simpan. Sumber: isi manual, impor Excel (template tersedia), atau draf dari dokumen sertifikat yang dilampirkan. Menyimpan butuh kunci yang sama dengan Mapping.
 - Tabel `uji_riksa` dibuat otomatis saat server mulai (db/migrations/003-uji-riksa.sql bila ingin manual).
+
+## Pembaruan v6
+
+- **Upload PDF uji riksa**: di Data & Excel > Tambah / impor, tombol Upload PDF (boleh beberapa file). PDF teks (mis. laporan CT053) dibaca otomatis menjadi baris sertifikat. PDF scan tidak bisa dibaca otomatis (tanpa OCR): tiap halaman jadi satu baris kosong, isi sambil melihat PDF lewat tombol PDF, lalu tombol Hapus baris kosong untuk halaman yang bukan sertifikat. PDF tersimpan di database (maks 25 MB per file, diunggah bertahap 3 MB) dan bisa dibuka dari daftar uji riksa dan riwayat unit. Tabel `uji_riksa_file` dibuat otomatis (db/migrations/004-uji-riksa-pdf.sql bila ingin manual).
+- **Peringatan uji riksa berjalan** (running text) di atas semua halaman admin: unit kedaluwarsa dan segera habis. Berhenti saat disorot, klik membuka daftar. Tidak bergerak bila perangkat memilih "kurangi gerakan".
+- **Semua unduhan dipindah ke Data & Excel > Pusat unduhan** (terkunci kata sandi login): PPT Dashboard, Achievement, Temuan, Riwayat, Mapping, QR semua aset, Daftar checklist, Uji riksa; Excel; dan per unit QR PNG serta PPT riwayat (cari unit). Halaman lain tidak lagi punya tombol unduh (Cetak tetap ada).

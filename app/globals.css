@@ -743,3 +743,19 @@ tr.lv0 td { background: color-mix(in srgb, var(--lime) 18%, var(--surface)); }
 .uji-list { font-size: 12.5px; }
 .uji-list td { padding: 6px 7px; }
 .filters .field input { width: 100%; box-sizing: border-box; }
+.dl-units { display: grid; gap: 6px; margin: 8px 0; }
+.dl-unit { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--line, #d7e3e1); border-radius: 10px; }
+.uji-ticker { display: flex; align-items: center; gap: 12px; overflow: hidden; padding: 7px 14px; background: #fff7f7; border-bottom: 2px solid #dc2626; color: inherit; text-decoration: none; font-size: 14px; }
+.uji-ticker:hover { background: #fff1f1; }
+.uji-ticker .tk-label { display: flex; gap: 6px; align-items: center; flex: none; font-weight: 700; white-space: nowrap; }
+.uji-ticker .tk-view { flex: 1; overflow: hidden; min-width: 0; }
+.uji-ticker .tk-track { display: inline-flex; width: max-content; animation: tk-scroll 45s linear infinite; }
+.uji-ticker:hover .tk-track, .uji-ticker:focus .tk-track { animation-play-state: paused; }
+.uji-ticker .tk-run { display: inline-flex; flex: none; }
+.uji-ticker .tk-item { white-space: nowrap; padding-right: 48px; }
+.uji-ticker .tk-item.exp b { color: #b91c1c; }
+.uji-ticker .tk-item.soon b { color: #b45309; }
+@keyframes tk-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .uji-ticker .tk-track { animation: none; } .uji-ticker .tk-view { overflow-x: auto; } }
+.dl h3 { margin: 18px 0 8px; font-size: 15px; }
+.dl .field input[type="number"] { width: 100%; padding: 10px 12px; border: 1px solid var(--line, #cfe0dd); border-radius: 10px; font: inherit; background: #fff; }

@@ -36,17 +36,18 @@ export async function POST(req) {
 
   await sql.query(
     `INSERT INTO uji_riksa (unit_key, asset_id, kode_unit, jenis_alat, merk_type, no_seri, kapasitas, lokasi, no_surat,
-                            jenis_pemeriksaan, tanggal_uji, berlaku_sampai, penerbit, catatan)
+                            jenis_pemeriksaan, tanggal_uji, berlaku_sampai, penerbit, catatan, file_id, file_page)
      SELECT x.unit_key, x.asset_id, x.kode_unit, x.jenis_alat, x.merk_type, x.no_seri, x.kapasitas, x.lokasi, x.no_surat,
-            x.jenis_pemeriksaan, NULLIF(x.tanggal_uji, '')::date, x.berlaku_sampai::date, x.penerbit, x.catatan
+            x.jenis_pemeriksaan, NULLIF(x.tanggal_uji, '')::date, x.berlaku_sampai::date, x.penerbit, x.catatan, x.file_id, x.file_page
        FROM jsonb_to_recordset($1::jsonb) AS x(unit_key text, asset_id bigint, kode_unit text, jenis_alat text, merk_type text,
             no_seri text, kapasitas text, lokasi text, no_surat text, jenis_pemeriksaan text, tanggal_uji text,
-            berlaku_sampai text, penerbit text, catatan text)
+            berlaku_sampai text, penerbit text, catatan text, file_id bigint, file_page int)
      ON CONFLICT (unit_key, berlaku_sampai) DO UPDATE SET
        asset_id = EXCLUDED.asset_id, kode_unit = EXCLUDED.kode_unit, jenis_alat = EXCLUDED.jenis_alat,
        merk_type = EXCLUDED.merk_type, no_seri = EXCLUDED.no_seri, kapasitas = EXCLUDED.kapasitas, lokasi = EXCLUDED.lokasi,
        no_surat = EXCLUDED.no_surat, jenis_pemeriksaan = EXCLUDED.jenis_pemeriksaan, tanggal_uji = EXCLUDED.tanggal_uji,
-       penerbit = EXCLUDED.penerbit, catatan = EXCLUDED.catatan, updated_at = now()`,
+       penerbit = EXCLUDED.penerbit, catatan = EXCLUDED.catatan,
+       file_id = COALESCE(EXCLUDED.file_id, uji_riksa.file_id), file_page = COALESCE(EXCLUDED.file_page, uji_riksa.file_page), updated_at = now()`,
     [JSON.stringify([...uniq.values()])]);
   return NextResponse.json({ ok: true, saved: uniq.size, linked: [...uniq.values()].filter((p) => p.asset_id).length });
 }

@@ -18,6 +18,9 @@ export async function register() {
     await sql.query('CREATE UNIQUE INDEX IF NOT EXISTS uji_riksa_uniq ON uji_riksa (unit_key, berlaku_sampai)');
     await sql.query('CREATE INDEX IF NOT EXISTS uji_riksa_asset_idx ON uji_riksa (asset_id)');
     await sql.query('CREATE INDEX IF NOT EXISTS uji_riksa_exp_idx ON uji_riksa (berlaku_sampai)');
+    await sql.query('CREATE TABLE IF NOT EXISTS uji_riksa_file (id BIGSERIAL PRIMARY KEY, filename TEXT NOT NULL, size_bytes INTEGER NOT NULL, data BYTEA NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())');
+    await sql.query('ALTER TABLE uji_riksa ADD COLUMN IF NOT EXISTS file_id BIGINT REFERENCES uji_riksa_file(id) ON DELETE SET NULL');
+    await sql.query('ALTER TABLE uji_riksa ADD COLUMN IF NOT EXISTS file_page INTEGER');
   } catch (e) {
     console.error('Migrasi otomatis gagal (jalankan db/migrations/002 dan 003 manual):', e && e.message);
   }
