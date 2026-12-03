@@ -113,3 +113,10 @@ Logo KPP Mining, CISS, dan ASTO ada di `public/logos` (kpp.png, ciss.png, asto.p
 - **Upload PDF uji riksa**: di Data & Excel > Tambah / impor, tombol Upload PDF (boleh beberapa file). PDF teks (mis. laporan CT053) dibaca otomatis menjadi baris sertifikat. PDF scan tidak bisa dibaca otomatis (tanpa OCR): tiap halaman jadi satu baris kosong, isi sambil melihat PDF lewat tombol PDF, lalu tombol Hapus baris kosong untuk halaman yang bukan sertifikat. PDF tersimpan di database (maks 25 MB per file, diunggah bertahap 3 MB) dan bisa dibuka dari daftar uji riksa dan riwayat unit. Tabel `uji_riksa_file` dibuat otomatis (db/migrations/004-uji-riksa-pdf.sql bila ingin manual).
 - **Peringatan uji riksa berjalan** (running text) di atas semua halaman admin: unit kedaluwarsa dan segera habis. Berhenti saat disorot, klik membuka daftar. Tidak bergerak bila perangkat memilih "kurangi gerakan".
 - **Semua unduhan dipindah ke Data & Excel > Pusat unduhan** (terkunci kata sandi login): PPT Dashboard, Achievement, Temuan, Riwayat, Mapping, QR semua aset, Daftar checklist, Uji riksa; Excel; dan per unit QR PNG serta PPT riwayat (cari unit). Halaman lain tidak lagi punya tombol unduh (Cetak tetap ada).
+
+## Pembaruan v6.1
+
+- **Checklist di HP**: tombol Kirim inspeksi dipindah ke akhir daftar (lebar penuh), bukan di bar bawah, sehingga tidak tertutup badge "Powered by Netlify". Bar bawah hanya menampilkan progres.
+- **Header admin** gaya pill dengan ikon (tanpa tulisan/logo "S SPIP Monitor"); di HP menu berada di baris sendiri yang bisa digeser dan menu aktif otomatis ke tengah. Tombol Keluar berupa ikon bulat.
+- Logo di banner Dashboard dan kotak keterangan kategori di bawah grafik dihapus.
+- **Grafik Detail Jenis** per kategori diganti batang horizontal (sudah/belum inspeksi, ACH, jumlah temuan) yang lebih rapi untuk banyak item.

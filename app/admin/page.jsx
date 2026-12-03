@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import FilterForm from '@/components/FilterForm';
 import KatBadge from '@/components/KatBadge';
-import Logos from '@/components/Logos';
+import HBars from '@/components/HBars';
 import GroupedBars, { Legend, valuesOf } from '@/components/GroupedBars';
 import { db } from '@/lib/db';
 import { parseFilters, statsBy, filterOptions } from '@/lib/stats';
@@ -72,7 +72,6 @@ export default async function Page({ searchParams }) {
     return (
       <>
       <header className="tb-banner">
-        <Logos />
         <h1>Dashboard Summary SPIP</h1>
       </header>
       <div className="card empty">
@@ -112,7 +111,6 @@ export default async function Page({ searchParams }) {
   return (
     <>
       <header className="tb-banner">
-        <Logos />
         <h1>Dashboard Summary SPIP</h1>
       </header>
 
@@ -139,20 +137,11 @@ export default async function Page({ searchParams }) {
               <GroupedBars groups={jenis} />
             </Panel>
             <Panel title={`Implementasi Detail Jenis SPIP · ${k}`}>
-              <GroupedBars groups={detail} />
+              <HBars groups={detail} />
             </Panel>
           </div>
         </section>
       ))}
-
-      <section className="kat-defs" aria-label="Keterangan kategori SPIP">
-        {KATEGORI_ORDER.map((k) => (
-          <div key={k} className={`kat-def kat-${KATEGORI[k].key}`}>
-            <b>{KATEGORI[k].label}</b>
-            <p>{KATEGORI[k].desc}</p>
-          </div>
-        ))}
-      </section>
 
       <details className="card tb-detail">
         <summary>Rincian tabel (angka lengkap dan ACH)</summary>

@@ -404,6 +404,13 @@ export default function Checklist({ asset, kat, tplKey, templates, history, mont
                     <p className="ck-history">Belum ada riwayat inspeksi yang tersimpan lewat aplikasi.</p>
                   )}
                 </section>
+
+                <section className="ck-submit" aria-label="Kirim inspeksi">
+                  <p className="ck-submit-info">{answered}/{total} poin dijawab</p>
+                  <button type="button" className="ck-btn ck-btn-full" disabled={busy} onClick={submit}>
+                    {busy ? 'Menyimpan…' : 'Kirim inspeksi'}
+                  </button>
+                </section>
               </>
             )}
           </>
@@ -413,17 +420,12 @@ export default function Checklist({ asset, kat, tplKey, templates, history, mont
       {!done && asset.active && (
         <div className="ck-bar">
           <div className="ck-bar-in">
-            <div className="ck-bar-info">
-              {err ? <span className="ck-err" role="alert">{err}</span> : (
-                <>
-                  <b>{answered}/{total}</b>
-                  <span>poin dijawab</span>
-                </>
-              )}
-            </div>
-            <button type="button" className="ck-btn" disabled={busy} onClick={submit}>
-              {busy ? 'Menyimpan…' : 'Kirim inspeksi'}
-            </button>
+            {err ? <span className="ck-err ck-bar-err" role="alert">{err}</span> : (
+              <>
+                <div className="ck-bar-info"><b>{answered}/{total}</b><span>poin dijawab</span></div>
+                <div className="ck-bar-meter"><i style={{ width: `${total ? Math.round((answered / total) * 100) : 0}%` }} /></div>
+              </>
+            )}
           </div>
         </div>
       )}
