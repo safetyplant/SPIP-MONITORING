@@ -50,6 +50,7 @@ export default async function Page({ searchParams }) {
   const pages = Math.max(1, Math.ceil(data.detail.length / PAGE));
   const rows = data.detail.slice((page - 1) * PAGE, page * PAGE);
   const top = data.poinRank.slice(0, 15);
+  const fuPct = data.total ? ((data.total - data.menunggu) / data.total) * 100 : 0;
   const maxP = top[0]?.jumlah || 1;
   const keep = { start: f.start, end: f.end, k: f.k, j: f.j, d: f.d, st: tp.st, q: tp.q };
 
@@ -74,10 +75,16 @@ export default async function Page({ searchParams }) {
         <Link className="btn danger" href={`/admin/tag${qs({ all: 1, start: f.start, end: f.end, k: f.k, j: f.j, d: f.d, q: tp.q })}`} target="_blank">Cetak semua tag peralatan rusak (menunggu)</Link>
       </div>
 
-      <section className="kpis">
+      <section className="kpis kpis5">
         <div className="tile" style={{ '--tc': 'var(--c-tem)' }}><div className="tile-l">Total temuan</div><div className="tile-v">{data.total.toLocaleString('id-ID')}</div><div className="tile-s">poin berstatus Temuan</div></div>
         <div className="tile" style={{ '--tc': 'var(--teal)' }}><div className="tile-l">Unit terdampak</div><div className="tile-v">{data.unitCount.toLocaleString('id-ID')}</div><div className="tile-s">kode unit / item berbeda</div></div>
-        <div className="tile" style={{ '--tc': 'var(--c-belum)' }}><div className="tile-l">Menunggu tindak lanjut</div><div className="tile-v">{data.menunggu.toLocaleString('id-ID')}</div><div className="tile-s">{data.total - data.menunggu} sudah ditindaklanjuti</div></div>
+        <div className="tile" style={{ '--tc': 'var(--c-belum)' }}><div className="tile-l">Menunggu tindak lanjut</div><div className="tile-v">{data.menunggu.toLocaleString('id-ID')}</div><div className="tile-s">{(100 - fuPct).toFixed(1).replace('.', ',')}% dari {data.total.toLocaleString('id-ID')} temuan</div></div>
+        <div className="tile" style={{ '--tc': '#0d9488' }}>
+          <div className="tile-l">Persentase tindak lanjut</div>
+          <div className="tile-v">{fuPct.toFixed(1).replace('.', ',')}%</div>
+          <div className="tile-s">{(data.total - data.menunggu).toLocaleString('id-ID')} dari {data.total.toLocaleString('id-ID')} sudah ditindaklanjuti</div>
+          <div className="fu-meter" aria-hidden="true"><i style={{ width: `${fuPct}%` }} /></div>
+        </div>
         <div className="tile" style={{ '--tc': 'var(--lime-2)' }}><div className="tile-l">Temuan teratas</div><div className="tile-v tile-v-sm">{top[0] ? top[0].label : '–'}</div><div className="tile-s">{top[0] ? `${top[0].jumlah}× di ${top[0].unit} unit` : ''}</div></div>
       </section>
 

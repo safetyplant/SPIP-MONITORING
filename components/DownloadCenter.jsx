@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import PptExport from '@/components/PptExport';
-import QrDownload from '@/components/QrDownload';
 
 const qs = (o) => {
   const p = new URLSearchParams();
@@ -11,23 +10,10 @@ const qs = (o) => {
   return s ? `?${s}` : '';
 };
 
-// Pusat unduhan: semua laporan PPT, Excel, dan QR PNG dikumpulkan di satu tempat.
-export default function DownloadCenter({ options, base, year, today }) {
+// Pusat unduhan: laporan PPT dan Excel dikumpulkan di satu tempat. QR per unit diunduh dari menu QR.
+export default function DownloadCenter({ options, year, today }) {
   const [f, setF] = useState({ start: `${year}-01-01`, end: today, d: '', k: '', j: '', y: String(year) });
-  const [q, setQ] = useState('');
-  const [found, setFound] = useState([]);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
-
-  useEffect(() => {
-    const t = setTimeout(async () => {
-      try {
-        const r = await fetch(`/api/admin/asset-search?q=${encodeURIComponent(q)}`, { cache: 'no-store' });
-        const d = await r.json();
-        setFound(d.rows || []);
-      } catch { setFound([]); }
-    }, 250);
-    return () => clearTimeout(t);
-  }, [q]);
 
   const base3 = { d: f.d, k: f.k, j: f.j };
   const period = { ...base3, start: f.start, end: f.end };
@@ -70,28 +56,6 @@ export default function DownloadCenter({ options, base, year, today }) {
         <a className="btn" href="/api/admin/export?type=ujiriksa">Uji riksa</a>
         <a className="btn" href="/api/admin/export?type=ujiriksa-template">Template uji riksa</a>
       </div>
-
-      <h3>Per unit: QR PNG dan PPT riwayat</h3>
-      <label className="field" style={{ maxWidth: 420 }}>
-        <span>Cari unit</span>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="kode unit, jenis, detail, lokasi…" />
-      </label>
-      <div className="dl-units">
-        {found.length === 0 && <p className="muted small">Tidak ada unit yang cocok.</p>}
-        {found.map((r) => (
-          <div className="dl-unit" key={r.slug}>
-            <div>
-              <b>{r.kode_aset || '–'}</b> · {r.detail_jenis || r.jenis}
-              <div className="muted small">{r.kategori} · {r.lokasi}</div>
-            </div>
-            <div className="row">
-              <QrDownload url={`${base}/i/${r.slug}`} slug={r.slug} kode={r.kode_aset || ''} title={r.detail_jenis || r.jenis || ''} lokasi={r.lokasi || ''} kategori={r.kategori || ''} />
-              <PptExport query={`?type=unit&slug=${r.slug}`} label="PPT riwayat" />
-            </div>
-          </div>
-        ))}
-      </div>
-      <p className="muted small">Hanya 30 unit pertama yang tampil; persempit dengan pencarian.</p>
     </section>
   );
 }

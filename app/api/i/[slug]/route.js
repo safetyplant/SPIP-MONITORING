@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { getTemplate } from '@/lib/checklists';
+import { getTemplateAsync } from '@/lib/checklistStore';
 import { addDays, isDate, jakartaToday } from '@/lib/format';
 import { NRP_RE, SLUG_RE, cleanNrp, cleanText } from '@/lib/validate';
 
@@ -26,9 +26,9 @@ export async function POST(req, { params }) {
     return bad('Tanggal inspeksi harus hari ini atau maksimal 90 hari ke belakang.');
   }
 
-  const tpl = getTemplate(body.tpl);
+  const tpl = await getTemplateAsync(body.tpl);
   if (!tpl) return bad('Jenis checklist tidak dikenal.');
-  if (!Array.isArray(body.items) || body.items.length !== tpl.q.length) return bad('Jumlah poin checklist tidak sesuai.');
+  if (!Array.isArray(body.items) || body.items.length !== tpl.q.length) return bad('Daftar poin checklist baru saja diubah. Muat ulang halaman ini lalu isi lagi.');
 
   const items = [];
   for (let i = 0; i < tpl.q.length; i++) {

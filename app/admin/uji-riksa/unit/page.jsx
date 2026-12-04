@@ -41,7 +41,7 @@ export default async function Page({ searchParams }) {
                   <td>{r.penerbit || '–'}</td>
                   <td>{r.catatan || '–'}</td>
                   <td>{r.file_id ? <PdfLink id={r.file_id} page={r.file_page || 1} /> : '–'}</td>
-                  <td><UjiDelete id={r.id} /></td>
+                  <td><Link className="btn sm" href={`/admin/uji-riksa/edit?id=${r.id}`}>Edit</Link> <UjiDelete id={r.id} /></td>
                 </tr>
               );
             })}

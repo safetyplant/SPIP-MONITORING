@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import KatBadge from '@/components/KatBadge';
 import { db } from '@/lib/db';
-import { getTemplate } from '@/lib/checklists';
+import { loadTemplates } from '@/lib/checklistStore';
 import { monthlyMap } from '@/lib/history';
 import { loadHistory, statusOf, sisaText } from '@/lib/ujiriksa';
 import { MONTHS, fmtDate, jakartaToday } from '@/lib/format';
@@ -27,11 +27,12 @@ export default async function Page({ params }) {
 
   const year = Number(jakartaToday().slice(0, 4));
   const uji = await loadHistory({ assetId: a.id, unitKeys: a.kode_aset ? [`k:${a.kode_aset.toUpperCase()}`] : [] });
-  const [rows, mm] = await Promise.all([
+  const [rows, mm, tplAll] = await Promise.all([
     sql`SELECT id, kind, inspected_on::text AS d, nrp, inspector_name, template_key, result, items, notes
           FROM inspections WHERE asset_id = ${a.id}
          ORDER BY inspected_on DESC, id DESC LIMIT 300`,
     monthlyMap([a], year),
+    loadTemplates({ withHidden: true }),
   ]);
   const m = mm[a.id];
   const jml = rows.filter((r) => r.kind === 'inspeksi').length;
@@ -112,7 +113,7 @@ export default async function Page({ params }) {
         )}
         {rows.map((r) => {
           const items = Array.isArray(r.items) ? r.items : [];
-          const tpl = getTemplate(r.template_key);
+          const tpl = tplAll.find((t) => t.k === r.template_key) || null;
           const tem = items.filter((x) => x.r === 'tem').length;
           return (
             <details className="card rw-item" key={r.id}>

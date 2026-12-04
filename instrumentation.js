@@ -21,6 +21,9 @@ export async function register() {
     await sql.query('CREATE TABLE IF NOT EXISTS uji_riksa_file (id BIGSERIAL PRIMARY KEY, filename TEXT NOT NULL, size_bytes INTEGER NOT NULL, data BYTEA NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())');
     await sql.query('ALTER TABLE uji_riksa ADD COLUMN IF NOT EXISTS file_id BIGINT REFERENCES uji_riksa_file(id) ON DELETE SET NULL');
     await sql.query('ALTER TABLE uji_riksa ADD COLUMN IF NOT EXISTS file_page INTEGER');
+    await sql.query(`CREATE TABLE IF NOT EXISTS checklist_custom (
+      k TEXT PRIMARY KEY, n TEXT NOT NULL, ref TEXT NOT NULL DEFAULT '', q JSONB NOT NULL DEFAULT '[]', kw TEXT NOT NULL DEFAULT '',
+      hidden BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
     // Indeks untuk mempercepat dashboard, riwayat, dan temuan.
     await sql.query('CREATE INDEX IF NOT EXISTS inspections_kind_date_idx ON inspections (kind, inspected_on)');
     await sql.query('CREATE INDEX IF NOT EXISTS inspections_asset_kind_idx ON inspections (asset_id, kind, inspected_on DESC)');

@@ -9,6 +9,7 @@ export const fetchCache = 'force-no-store';
 export const revalidate = 0;
 export const metadata = { title: 'Uji Riksa Peralatan' };
 
+const fmtPct = (n, t) => (t ? `${((n / t) * 100).toFixed(1).replace('.', ',')}%` : '0%');
 const one = (v) => (Array.isArray(v) ? v[0] : v) || '';
 
 export default async function Page({ searchParams }) {
@@ -17,7 +18,8 @@ export default async function Page({ searchParams }) {
   const q = one(sp.q).slice(0, 80);
   const jenis = one(sp.jenis).slice(0, 120);
   const [rows, counts, jenisOpts] = await Promise.all([loadLatest({ st, q, jenis }), loadAllLatestCounts(), loadJenisOptions()]);
-  const keep = { st, q, jenis };
+  const valid = counts.ok + counts.soon;
+  const w = (n) => (counts.total ? (n / counts.total) * 100 : 0);
 
   const tiles = [
     ['Total unit bersertifikat', counts.total, '', 'var(--c-plan)', ''],
@@ -28,23 +30,28 @@ export default async function Page({ searchParams }) {
 
   return (
     <>
-      <div className="page-h">
-        <div className="row spread">
-          <div>
-            <h1>Uji riksa peralatan</h1>
-            <p className="muted">Sertifikat terbaru tiap unit beserta masa berlakunya. Riwayat sertifikat sebelumnya ada di tombol Riwayat. Status dihitung otomatis dari tanggal berlaku.</p>
-          </div>
-          <div className="row noprint">
-            <Link className="btn primary" href="/admin/import">Input, impor, dan unduh di Data &amp; Excel</Link>
-          </div>
+      <section className="uji-ach" aria-label="Pencapaian uji riksa">
+        <div className="uji-ach-top">
+          <b>{fmtPct(valid, counts.total)}</b>
+          <span>pencapaian uji riksa: {valid} dari {counts.total} unit masih berlaku (termasuk yang segera habis)</span>
         </div>
-      </div>
+        <div className="uji-stack" role="img" aria-label={`Berlaku ${fmtPct(counts.ok, counts.total)}, segera habis ${fmtPct(counts.soon, counts.total)}, kedaluwarsa ${fmtPct(counts.exp, counts.total)}`}>
+          <i className="s-ok" style={{ width: `${w(counts.ok)}%` }} />
+          <i className="s-soon" style={{ width: `${w(counts.soon)}%` }} />
+          <i className="s-exp" style={{ width: `${w(counts.exp)}%` }} />
+        </div>
+        <div className="uji-leg">
+          <span><i style={{ background: '#0d9488' }} />Berlaku {fmtPct(counts.ok, counts.total)}</span>
+          <span><i style={{ background: '#f59e0b' }} />Segera habis {fmtPct(counts.soon, counts.total)}</span>
+          <span><i style={{ background: '#dc2626' }} />Kedaluwarsa {fmtPct(counts.exp, counts.total)}</span>
+        </div>
+      </section>
 
       <div className="kpis">
         {tiles.map(([l, v, s, c, key]) => (
           <Link key={l} className={`tile tile-link${st === key && key ? ' on' : ''}`} style={{ '--tc': c }} href={key ? `/admin/uji-riksa${qs({ st: st === key ? '' : key, q, jenis })}` : '/admin/uji-riksa'}>
             <div className="tile-l">{l}</div>
-            <div className="tile-v">{v}</div>
+            <div className="tile-v">{v}{key ? <span className="tile-pct">{fmtPct(v, counts.total)}</span> : null}</div>
             <div className="tile-s">{s || ' '}</div>
           </Link>
         ))}
@@ -75,6 +82,7 @@ export default async function Page({ searchParams }) {
         <div className="row">
           <button className="btn primary">Terapkan</button>
           <Link className="btn" href="/admin/uji-riksa">Atur ulang</Link>
+          <Link className="btn" href="/admin/uji-riksa/tambah">+ Tambah data</Link>
         </div>
         </div>
       </form>
@@ -84,7 +92,7 @@ export default async function Page({ searchParams }) {
           <thead>
             <tr>
               <th className="no">No</th><th>Kode unit</th><th>Jenis alat</th><th>Merk / type</th><th>No. seri</th><th>Kapasitas</th><th>Lokasi</th>
-              <th>No. surat</th><th>Pemeriksaan</th><th>Tanggal uji</th><th>Berlaku sampai</th><th>Sisa</th><th>Status</th><th>Penerbit / PJK3</th><th>PDF</th><th>Riwayat</th>
+              <th>No. surat</th><th>Pemeriksaan</th><th>Tanggal uji</th><th>Berlaku sampai</th><th>Sisa</th><th>Status</th><th>Penerbit / PJK3</th><th>PDF</th><th>Riwayat</th><th>Edit</th>
             </tr>
           </thead>
           <tbody>
@@ -109,10 +117,11 @@ export default async function Page({ searchParams }) {
                   <Link className="btn sm" href={`/admin/uji-riksa/unit?key=${encodeURIComponent(r.unit_key)}`}>{r.riwayat}× Riwayat</Link>
                   {r.slug && <Link className="btn sm" href={`/admin/riwayat/${r.slug}`}>Unit</Link>}
                 </td>
+                <td><Link className="btn sm" href={`/admin/uji-riksa/edit?id=${r.id}`}>Edit</Link></td>
               </tr>
             ))}
             {!rows.length && (
-              <tr><td colSpan={16} className="muted" style={{ padding: 18 }}>
+              <tr><td colSpan={17} className="muted" style={{ padding: 18 }}>
                 {counts.total ? 'Tidak ada data pada filter ini.' : 'Belum ada data uji riksa. Isi lewat menu Data & Excel (terkunci dengan kata sandi login), atau muat draf dari dokumen sertifikat Anda.'}
               </td></tr>
             )}

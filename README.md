@@ -128,3 +128,10 @@ Logo KPP Mining, CISS, dan ASTO ada di `public/logos` (kpp.png, ciss.png, asto.p
 - **Riwayat tanggal inspeksi**: kolom baru di halaman Riwayat (tanggal inspeksi tahun terpilih, hijau sesuai, kuning ada temuan).
 - **OCR PDF scan uji riksa**: halaman tanpa teks dibaca otomatis di browser (tesseract.js dari CDN jsdelivr, butuh internet; data bahasa Indonesia diunduh sekali). Hasil perlu diperiksa, terutama nomor surat. Waktu sekitar 5–10 detik per halaman.
 - **Lebih cepat**: dashboard memakai 1 query statistik (bukan 4) dan filter 1 query (bukan 6); kerangka loading dan garis progres muncul langsung saat tombol/link ditekan; indeks database baru (otomatis, atau jalankan `db/migrations/005-indeks-kinerja.sql`).
+
+## Pembaruan v6.3
+- Uji Riksa: judul halaman dihapus; ada panel persentase pencapaian (unit masih berlaku = Berlaku + Segera habis, dibagi total unit) beserta persen tiap status; tombol Edit per baris (terkunci kata sandi login) di `/admin/uji-riksa/edit?id=…`, juga di halaman riwayat unit. API: `PUT /api/admin/uji-riksa`.
+- Data & Excel: daftar "Per unit: QR PNG dan PPT riwayat" dihapus. Di menu QR, tekan kartu QR untuk memilih Unduh PNG (pratinjau bisa diedit), PPT riwayat, atau buka checklist.
+- Checklist: tombol "Mode edit / tambah" (`/admin/checklist?edit=1`, terkunci kata sandi login). Ubah nama, dasar regulasi, kata kunci pencocokan, dan poin; tambah checklist baru; sembunyikan atau kembalikan checklist bawaan. Data di tabel `checklist_custom` (dibuat otomatis, atau jalankan `db/migrations/006-checklist-custom.sql`). Checklist bawaan di `lib/checklists.js` tidak diubah.
+- Dashboard: "Rincian tabel (angka lengkap dan ACH)" dihapus.
+- Temuan: kartu baru "Persentase tindak lanjut" (ditindaklanjuti / total temuan) dengan bar.

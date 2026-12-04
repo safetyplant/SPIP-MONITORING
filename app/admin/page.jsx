@@ -7,43 +7,11 @@ import { db } from '@/lib/db';
 import { parseFilters, statsBy, filterOptions, rollup } from '@/lib/stats';
 import { fmt, pct, achClass } from '@/lib/format';
 import { KATEGORI, KATEGORI_ORDER } from '@/lib/spip';
-import { qs } from '@/lib/qs';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
 export const revalidate = 0;
 export const metadata = { title: 'Dashboard Summary SPIP' };
-
-function StatRow({ s, children, href }) {
-  return (
-    <tr>
-      <th scope="row" className="l">{href ? <Link href={href}>{children}</Link> : children}</th>
-      <td>{fmt(s.plan)}</td>
-      <td>{fmt(s.belum)}</td>
-      <td>{fmt(s.sudah)}</td>
-      <td>{fmt(s.tem)}</td>
-      <td>{fmt(s.fu)}</td>
-      <td className={`ach ${achClass(s.ach)}`}>
-        {pct(s.ach)}
-        <span className="meter"><i style={{ width: `${Math.min(100, s.ach * 100).toFixed(0)}%` }} /></span>
-      </td>
-    </tr>
-  );
-}
-
-const Head = ({ first }) => (
-  <thead>
-    <tr>
-      <th className="l">{first}</th>
-      <th>Plan</th>
-      <th>Belum</th>
-      <th>Sudah</th>
-      <th>Temuan</th>
-      <th>Follow up</th>
-      <th>ACH</th>
-    </tr>
-  </thead>
-);
 
 function Panel({ title, children }) {
   return (
@@ -86,8 +54,6 @@ export default async function Page({ searchParams }) {
       </>
     );
   }
-
-  const base = { d: f.d, p: f.p, k: f.k, de: f.de, pr: f.pr, l: f.l, start: f.start, end: f.end };
 
   const katGroups = [...byKat]
     .sort((x, y) => KATEGORI_ORDER.indexOf(x.kategori) - KATEGORI_ORDER.indexOf(y.kategori))
@@ -143,38 +109,6 @@ export default async function Page({ searchParams }) {
           </div>
         </section>
       ))}
-
-      <details className="card tb-detail">
-        <summary>Rincian tabel (angka lengkap dan ACH)</summary>
-        <h2 className="mt">Jenis SPIP</h2>
-        <p className="muted small">Klik nama jenis untuk menyaring grafik detail jenis.</p>
-        <div className="tscroll">
-          <table>
-            <Head first="Jenis" />
-            <tbody>
-              <StatRow s={total}><strong>Grand total</strong></StatRow>
-              {jenisRows.map((r) => (
-                <StatRow key={`${r.kategori}|${r.jenis}`} s={r} href={`/admin${qs({ ...base, j: f.j === r.jenis ? '' : r.jenis })}`}>
-                  <KatBadge kategori={r.kategori} /> <span className="cellname">{r.jenis || '(tanpa jenis)'}</span>
-                </StatRow>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <h2 className="mt">Detail jenis SPIP{f.j ? ` · ${f.j}` : ''}</h2>
-        <div className="tscroll">
-          <table>
-            <Head first="Detail jenis" />
-            <tbody>
-              {detailAll.map((r) => (
-                <StatRow key={`${r.kategori}|${r.jenis}|${r.detail}`} s={r}>
-                  <KatBadge kategori={r.kategori} /> <span className="cellname">{r.detail || '(tanpa detail)'}</span>
-                </StatRow>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
     </>
   );
 }

@@ -60,3 +60,32 @@ export async function DELETE(req) {
   await db()`DELETE FROM uji_riksa WHERE id = ${id}`;
   return NextResponse.json({ ok: true });
 }
+
+// Ubah satu sertifikat (edit data). File PDF yang sudah terhubung dipertahankan.
+export async function PUT(req) {
+  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci dengan kata sandi login.', 423);
+  const body = await req.json().catch(() => null);
+  const id = Number(body && body.id);
+  if (!Number.isInteger(id) || id <= 0) return bad('ID tidak valid.');
+  const r = normalizeRow(body.row || {});
+  const errs = rowErrors(r);
+  if (errs.length) return bad(errs.join('. '));
+  const sql = db();
+  const cur = await sql`SELECT id FROM uji_riksa WHERE id = ${id}`;
+  if (!cur[0]) return bad('Data tidak ditemukan.', 404);
+  const a = r.kode_unit ? await sql`SELECT id FROM assets WHERE upper(kode_aset) = ${r.kode_unit.toUpperCase()} ORDER BY id LIMIT 1` : [];
+  const asset_id = a[0] ? a[0].id : null;
+  const unit_key = unitKeyOf({ ...r, asset_id });
+  try {
+    await sql`
+      UPDATE uji_riksa SET unit_key = ${unit_key}, asset_id = ${asset_id}, kode_unit = ${r.kode_unit}, jenis_alat = ${r.jenis_alat},
+        merk_type = ${r.merk_type}, no_seri = ${r.no_seri}, kapasitas = ${r.kapasitas}, lokasi = ${r.lokasi}, no_surat = ${r.no_surat},
+        jenis_pemeriksaan = ${r.jenis_pemeriksaan}, tanggal_uji = NULLIF(${r.tanggal_uji}, '')::date, berlaku_sampai = ${r.berlaku_sampai}::date,
+        penerbit = ${r.penerbit}, catatan = ${r.catatan}, updated_at = now()
+      WHERE id = ${id}`;
+  } catch (e) {
+    if (e && e.code === '23505') return bad('Sudah ada sertifikat untuk unit yang sama dengan tanggal berlaku itu. Ubah tanggalnya atau hapus yang lain.', 409);
+    throw e;
+  }
+  return NextResponse.json({ ok: true, unit_key });
+}

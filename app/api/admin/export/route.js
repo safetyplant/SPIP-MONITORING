@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
 import { db } from '@/lib/db';
-import { TEMPLATES } from '@/lib/checklists';
+import { loadTemplates } from '@/lib/checklistStore';
 import { fmtDate } from '@/lib/format';
 import { baseUrl } from '@/lib/url';
 import { isUnlockedReq } from '@/lib/guard';
@@ -73,7 +73,7 @@ export async function GET(req) {
 
   if (type === 'checklists') {
     const rows = [['Item SPIP', 'Dasar regulasi / acuan', 'No.', 'Poin pemeriksaan', 'Sesuai', 'Temuan', 'N/A', 'Keterangan']];
-    TEMPLATES.forEach((t) => t.q.forEach((q, i) => rows.push([i === 0 ? t.n : '', i === 0 ? t.ref || '' : '', i + 1, q, '', '', '', ''])));
+    (await loadTemplates()).forEach((t) => t.q.forEach((q, i) => rows.push([i === 0 ? t.n : '', i === 0 ? t.ref || '' : '', i + 1, q, '', '', '', ''])));
     XLSX.utils.book_append_sheet(wb, sheet(rows, [38, 60, 5, 90, 8, 8, 8, 30]), 'Checklist SPIP');
     return file(wb, 'checklist-spip.xlsx');
   }

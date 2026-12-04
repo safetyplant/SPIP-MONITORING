@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import QRCode from 'qrcode';
-import KatBadge from '@/components/KatBadge';
+import QrCard from '@/components/QrCard';
 import PrintButton from '@/components/PrintButton';
 import FilterForm from '@/components/FilterForm';
 import { db } from '@/lib/db';
@@ -63,7 +63,7 @@ export default async function Page({ searchParams }) {
     <>
       <div className="page-h noprint">
         <h1>QR aset</h1>
-        <p className="muted">Cetak dan tempel di unit atau lokasi. Scan QR untuk membuka checklist aset tersebut.</p>
+        <p className="muted">Cetak dan tempel di unit atau lokasi. Tekan salah satu QR untuk memilih unduhan (PNG atau PPT riwayat).</p>
       </div>
       <div className="noprint">
         <FilterForm f={f} options={options} action="/admin/qr" period={false}>
@@ -82,16 +82,7 @@ export default async function Page({ searchParams }) {
 
       <div className="qr-grid">
         {labels.map((r) => (
-          <figure className="qr-card" key={r.slug}>
-            <div className="qr-img" dangerouslySetInnerHTML={{ __html: r.svg }} />
-            <figcaption>
-              <KatBadge kategori={r.kategori} />
-              {r.kode_aset ? <b className="qr-kode">{r.kode_aset}</b> : null}
-              <strong>{r.detail_jenis || r.jenis}</strong>
-              <span>{r.lokasi}</span>
-              <small>{base.replace(/^https?:\/\//, '')}/i/{r.slug}</small>
-            </figcaption>
-          </figure>
+          <QrCard key={r.slug} r={r} url={`${base}/i/${r.slug}`} shortUrl={`${base.replace(/^https?:\/\//, '')}/i/${r.slug}`} />
         ))}
       </div>
 

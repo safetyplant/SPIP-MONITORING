@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
-import { templateFor, publicTemplates } from '@/lib/checklists';
+import { templateForAsset, publicTemplatesAsync } from '@/lib/checklistStore';
 import { resolveKategori, KATEGORI } from '@/lib/spip';
 import { jakartaToday, addDays } from '@/lib/format';
 import { monthlyMap } from '@/lib/history';
@@ -45,7 +45,7 @@ export default async function Page({ params }) {
 
   const kategori = resolveKategori(asset.kategori, asset.jenis, asset.detail_jenis);
   const kat = KATEGORI[kategori];
-  const tpl = templateFor(asset);
+  const [tpl, templates] = await Promise.all([templateForAsset(asset), publicTemplatesAsync()]);
   const findings =
     last[0] && Array.isArray(last[0].items)
       ? last[0].items.filter((x) => x.r === 'tem').map((x) => ({ q: x.q, n: x.n }))
@@ -68,7 +68,7 @@ export default async function Page({ params }) {
       }}
       kat={{ key: kat.key, label: kat.label, short: kat.short, desc: kat.desc }}
       tplKey={tpl.k}
-      templates={publicTemplates()}
+      templates={templates}
       history={history}
       months={months[asset.id] || Array(12).fill(0)}
       year={year}

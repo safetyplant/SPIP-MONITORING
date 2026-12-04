@@ -89,3 +89,15 @@ ALTER TABLE uji_riksa ADD COLUMN IF NOT EXISTS file_page INTEGER;
 
 CREATE INDEX IF NOT EXISTS inspections_kind_date_idx ON inspections (kind, inspected_on);
 CREATE INDEX IF NOT EXISTS inspections_asset_kind_idx ON inspections (asset_id, kind, inspected_on DESC);
+
+-- Checklist yang diubah / ditambah lewat aplikasi (mode edit). Aman dijalankan berulang.
+CREATE TABLE IF NOT EXISTS checklist_custom (
+  k TEXT PRIMARY KEY,
+  n TEXT NOT NULL,
+  ref TEXT NOT NULL DEFAULT '',
+  q JSONB NOT NULL DEFAULT '[]',
+  kw TEXT NOT NULL DEFAULT '',
+  hidden BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

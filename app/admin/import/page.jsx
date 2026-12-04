@@ -4,7 +4,6 @@ import ImportClient from './ImportClient';
 import { isUnlocked } from '@/lib/guard';
 import DownloadCenter from '@/components/DownloadCenter';
 import { filterOptions } from '@/lib/stats';
-import { baseUrl } from '@/lib/url';
 import { jakartaToday } from '@/lib/format';
 import { LockScreen, RelockButton } from '@/components/MappingLock';
 
@@ -52,7 +51,7 @@ export default async function Page() {
         </div>
       </section>
 
-      <DownloadCenter options={options} base={baseUrl()} year={Number(today.slice(0, 4))} today={today} />
+      <DownloadCenter options={options} year={Number(today.slice(0, 4))} today={today} />
     </>
   );
 }
