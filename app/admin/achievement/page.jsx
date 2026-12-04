@@ -104,13 +104,6 @@ export default async function Page({ searchParams }) {
 
   return (
     <>
-      <div className="page-h">
-        <h1>Achievement inspeksi</h1>
-        <p className="muted">
-          ACH inspeksi = sudah inspeksi dibagi jumlah plan pada periode yang dipilih ({fmtDate(f.start)} s/d {fmtDate(f.end)}).
-          Tanpa filter tanggal, periode otomatis year to date (1 Januari sampai hari ini).
-        </p>
-      </div>
       <FilterForm f={f} options={options} action="/admin/achievement" />
 
       <section className="kpis" aria-label="Ringkasan ACH per kelompok">

@@ -3,8 +3,8 @@ import FilterForm from '@/components/FilterForm';
 import KatBadge from '@/components/KatBadge';
 import { db } from '@/lib/db';
 import { filterOptions } from '@/lib/stats';
-import { monthlyMap } from '@/lib/history';
-import { MONTHS, jakartaToday } from '@/lib/format';
+import { monthlyMap, inspectionDates } from '@/lib/history';
+import { MONTHS, jakartaToday, fmtDate } from '@/lib/format';
 import { qs } from '@/lib/qs';
 
 export const dynamic = 'force-dynamic';
@@ -56,21 +56,12 @@ export default async function Page({ searchParams }) {
   ]);
   const total = totalRows[0].n;
   const pages = Math.max(1, Math.ceil(total / PAGE));
-  const months = await monthlyMap(rows, year);
+  const [months, dates] = await Promise.all([monthlyMap(rows, year), inspectionDates(rows, year)]);
   const keep = { ...f, q, y: year };
   const curIdx = year === thisYear ? Number(today.slice(5, 7)) - 1 : 11;
 
   return (
     <>
-      <div className="page-h">
-        <div className="row spread">
-          <div>
-            <h1>Riwayat inspeksi per unit</h1>
-            <p className="muted">Status inspeksi tiap kode unit / item per bulan. Klik Detail untuk melihat semua inspeksi, pemeriksa, dan hasil per poin.</p>
-          </div>
-        </div>
-      </div>
-
       <FilterForm f={f} options={options} action="/admin/riwayat" period={false}>
         <label className="field">
           <span>Cari</span>
@@ -97,6 +88,7 @@ export default async function Page({ searchParams }) {
               <th className="l">Lokasi</th>
               {MONTHS.map((m) => <th key={m} className="c">{m}</th>)}
               <th>Bulan</th>
+              <th className="l">Riwayat tanggal inspeksi</th>
               <th>Detail</th>
             </tr>
           </thead>
@@ -115,11 +107,21 @@ export default async function Page({ searchParams }) {
                     return <td key={i} className="c"><span className={`rw-cell ${cls}`} title={`${MONTHS[i]} ${year}: ${title}`}>{sym}</span></td>;
                   })}
                   <td>{n}/{year === thisYear ? curIdx + 1 : 12}</td>
+                  <td className="l rw-dates">
+                    {dates[r.id].length ? (
+                      <>
+                        {dates[r.id].slice(0, 6).map((x) => (
+                          <span key={x.d} className={`rw-date ${x.tem ? 'tem' : 'ok'}`} title={x.tem ? 'Ada temuan' : 'Sesuai'}>{fmtDate(x.d).slice(0, 5)}</span>
+                        ))}
+                        {dates[r.id].length > 6 ? <span className="muted small">+{dates[r.id].length - 6}</span> : null}
+                      </>
+                    ) : <span className="muted small">belum ada</span>}
+                  </td>
                   <td><Link className="btn sm" href={`/admin/riwayat/${r.slug}`}>Detail</Link></td>
                 </tr>
               );
             })}
-            {!rows.length && <tr><td className="l muted" colSpan={17} style={{ padding: 18 }}>Tidak ada unit yang cocok dengan filter.</td></tr>}
+            {!rows.length && <tr><td className="l muted" colSpan={18} style={{ padding: 18 }}>Tidak ada unit yang cocok dengan filter.</td></tr>}
           </tbody>
         </table>
       </div>

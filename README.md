@@ -120,3 +120,11 @@ Logo KPP Mining, CISS, dan ASTO ada di `public/logos` (kpp.png, ciss.png, asto.p
 - **Header admin** gaya pill dengan ikon (tanpa tulisan/logo "S SPIP Monitor"); di HP menu berada di baris sendiri yang bisa digeser dan menu aktif otomatis ke tengah. Tombol Keluar berupa ikon bulat.
 - Logo di banner Dashboard dan kotak keterangan kategori di bawah grafik dihapus.
 - **Grafik Detail Jenis** per kategori diganti batang horizontal (sudah/belum inspeksi, ACH, jumlah temuan) yang lebih rapi untuk banyak item.
+
+## Pembaruan v6.2
+
+- **Temuan**: kolom dan slide Saran pencegahan dihapus; judul dan keterangan halaman Temuan, Achievement, dan Riwayat dihapus; dua tabel peringkat dibuat sejajar dan sama tinggi.
+- **Tag peralatan rusak** (siap cetak A4, 2 tag per lembar): tombol "Tag rusak" per temuan yang masih menunggu, dan "Cetak semua tag peralatan rusak" di halaman Temuan (halaman `/admin/tag`). Isi: PERALATAN RUSAK, DILARANG DIOPERASIKAN / DO NOT OPERATE, data unit, keterangan kerusakan dari temuan, tindakan segera, QR unit, pernyataan tidak laik operasi, kolom tanda tangan (pemasang, pengawas, perbaikan, verifikasi laik operasi), dan dasar regulasi (UU 1/1970, Permen ESDM 26/2018, ditambah regulasi sesuai jenis kerusakan). Cocokkan kalimat dengan SOP perusahaan sebelum dipakai resmi.
+- **Riwayat tanggal inspeksi**: kolom baru di halaman Riwayat (tanggal inspeksi tahun terpilih, hijau sesuai, kuning ada temuan).
+- **OCR PDF scan uji riksa**: halaman tanpa teks dibaca otomatis di browser (tesseract.js dari CDN jsdelivr, butuh internet; data bahasa Indonesia diunduh sekali). Hasil perlu diperiksa, terutama nomor surat. Waktu sekitar 5–10 detik per halaman.
+- **Lebih cepat**: dashboard memakai 1 query statistik (bukan 4) dan filter 1 query (bukan 6); kerangka loading dan garis progres muncul langsung saat tombol/link ditekan; indeks database baru (otomatis, atau jalankan `db/migrations/005-indeks-kinerja.sql`).

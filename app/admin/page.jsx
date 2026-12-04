@@ -4,7 +4,7 @@ import KatBadge from '@/components/KatBadge';
 import HBars from '@/components/HBars';
 import GroupedBars, { Legend, valuesOf } from '@/components/GroupedBars';
 import { db } from '@/lib/db';
-import { parseFilters, statsBy, filterOptions } from '@/lib/stats';
+import { parseFilters, statsBy, filterOptions, rollup } from '@/lib/stats';
 import { fmt, pct, achClass } from '@/lib/format';
 import { KATEGORI, KATEGORI_ORDER } from '@/lib/spip';
 import { qs } from '@/lib/qs';
@@ -56,17 +56,18 @@ function Panel({ title, children }) {
 
 export default async function Page({ searchParams }) {
   const f = parseFilters(searchParams);
-  const [options, totalRows, byKat, byJenis, byDetail, meta] = await Promise.all([
+  // Satu query terinci, lalu dijumlahkan di server menjadi total, per kategori, dan per jenis.
+  const [options, byDetail, meta] = await Promise.all([
     filterOptions(),
-    statsBy(f, []),
-    statsBy(f, ['kategori']),
-    statsBy(f, ['kategori', 'jenis']),
     statsBy(f, ['kategori', 'jenis', 'detail']),
     db()`SELECT COUNT(*)::int AS n,
                 to_char(MAX(updated_at) AT TIME ZONE 'Asia/Jakarta', 'DD/MM/YYYY HH24:MI:SS') AS refreshed
            FROM assets`,
   ]);
-  const total = totalRows[0];
+  const totalRows = rollup(byDetail, []);
+  const byKat = rollup(byDetail, ['kategori']);
+  const byJenis = rollup(byDetail, ['kategori', 'jenis']);
+  const total = totalRows[0] || { plan: 0, sudah: 0, tem: 0, fu: 0, belum: 0, tanpa: 0, bfu: 0, ach: 0 };
 
   if (!meta[0].n) {
     return (

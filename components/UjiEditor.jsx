@@ -36,6 +36,65 @@ async function pageTexts(file) {
   return out;
 }
 
+let tessPromise;
+function loadTesseract() {
+  if (typeof window !== 'undefined' && window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (!tessPromise) {
+    tessPromise = new Promise((res, rej) => {
+      const el = document.createElement('script');
+      el.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      el.onload = () => res(window.Tesseract);
+      el.onerror = () => { tessPromise = null; rej(new Error('ocr-load')); };
+      document.head.appendChild(el);
+    });
+  }
+  return tessPromise;
+}
+
+// OCR di browser (tesseract.js, bahasa Indonesia) untuk halaman PDF hasil scan. Mengembalikan {nomorHalaman: teks}.
+async function ocrPages(file, pages, onProgress, accept) {
+  const pdfjs = await getPdfjs();
+  const T = await loadTesseract();
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const worker = await T.createWorker('ind');
+  await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' }); // satu blok teks: cocok untuk formulir
+  const out = {};
+  try {
+    for (let k = 0; k < pages.length; k += 1) {
+      onProgress(k + 1, pages.length);
+      const page = await doc.getPage(pages[k]);
+      const vp = page.getViewport({ scale: 3 });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(vp.width);
+      canvas.height = Math.floor(vp.height);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+      // abu-abu + kontras agar huruf scan lebih tegas (diabaikan bila browser tidak mendukung filter kanvas)
+      const sharp = document.createElement('canvas');
+      sharp.width = canvas.width;
+      sharp.height = canvas.height;
+      const sc = sharp.getContext('2d');
+      sc.filter = 'grayscale(1) contrast(1.35)';
+      sc.drawImage(canvas, 0, 0);
+      let res = await worker.recognize(sharp);
+      let text = (res && res.data && res.data.text) || '';
+      if (accept && !accept(text)) {
+        // percobaan kedua dengan mode satu kolom bila halaman belum terbaca sebagai sertifikat
+        await worker.setParameters({ tessedit_pageseg_mode: '4' });
+        res = await worker.recognize(sharp);
+        const t2 = (res && res.data && res.data.text) || '';
+        if (accept(t2)) text = t2;
+        await worker.setParameters({ tessedit_pageseg_mode: '6' });
+      }
+      out[pages[k]] = text;
+      canvas.width = 0;
+      sharp.width = 0;
+    }
+  } finally {
+    await worker.terminate();
+  }
+  return out;
+}
+
 const pad = (n) => String(n).padStart(2, '0');
 const HEADS = {
   kode_unit: ['kodeunit', 'kodeaset', 'kodealat', 'nounit', 'kode'],
@@ -150,17 +209,37 @@ export default function UjiEditor({ knownCodes = [], unlocked = true }) {
         const texts = await pageTexts(f);
         const si = srcs.length + newSrcs.length;
         newSrcs.push({ file: f, url: URL.createObjectURL(f) });
-        const parsed = texts.map((t, i) => ({ r: parseCertText(t), len: t.replace(/\s+/g, '').length, page: i + 1 }));
-        const scanned = parsed.filter((p) => p.len < 40).length >= Math.ceil(parsed.length * 0.7);
-        let made = 0;
-        if (scanned) {
-          parsed.slice(0, 40).forEach((p) => { newRows.push({ ...blank(), jenis_pemeriksaan: '', catatan: `PDF scan ${f.name} hal. ${p.page}`, _src: si, _page: p.page }); made += 1; });
-          notes.push(`${f.name}: PDF berupa gambar (scan), ${made} halaman jadi baris kosong. Isi dengan melihat PDF di tombol "PDF".`);
-        } else {
-          parsed.filter((p) => p.r).forEach((p) => { newRows.push({ ...blank(), ...p.r, catatan: `PDF ${f.name} hal. ${p.page}`, _src: si, _page: p.page }); made += 1; });
-          if (!made) { newRows.push({ ...blank(), jenis_pemeriksaan: '', catatan: `PDF ${f.name}`, _src: si, _page: 1 }); notes.push(`${f.name}: isi sertifikat tidak terbaca otomatis. Isi manual dengan melihat PDF.`); }
-          else notes.push(`${f.name}: ${made} sertifikat terbaca otomatis. Periksa hasilnya.`);
+        // halaman tanpa teks (hasil scan) dibaca dengan OCR
+        const scanPages = texts.map((t, i) => (t.replace(/\s+/g, '').length < 40 ? i + 1 : 0)).filter(Boolean).slice(0, 60);
+        let ocr = {};
+        let ocrFail = false;
+        if (scanPages.length) {
+          try {
+            ocr = await ocrPages(f, scanPages, (k, n) => setMsg({ type: '', text: `OCR ${f.name}: halaman ${k} dari ${n}… (sekitar 5–10 detik per halaman, mohon tunggu)` }), (t) => !!parseCertText(t));
+          } catch {
+            ocrFail = true;
+          }
         }
+        let made = 0;
+        let skipped = 0;
+        texts.forEach((t0, i) => {
+          const page = i + 1;
+          const isScan = scanPages.includes(page);
+          const text = isScan ? ocr[page] || '' : t0;
+          const r = parseCertText(text);
+          if (r) {
+            const odd = r.tanggal_uji && r.berlaku_sampai && (r.berlaku_sampai <= r.tanggal_uji || r.berlaku_sampai > `${+r.tanggal_uji.slice(0, 4) + 3}${r.tanggal_uji.slice(4)}`);
+            newRows.push({ ...blank(), ...r, catatan: `${isScan ? `OCR ${f.name} hal. ${page}, periksa ulang` : `PDF ${f.name} hal. ${page}`}${odd ? '. Tanggal uji dan berlaku sampai janggal, cek PDF' : ''}`, _src: si, _page: page });
+            made += 1;
+          } else if (isScan && (text.replace(/\s+/g, '').length < 80 || /surat\s+keterangan|sertifikat|berlaku|data\s+teknis/i.test(text)) && newRows.filter((x) => x._src === si).length < 40) {
+            newRows.push({ ...blank(), jenis_pemeriksaan: '', catatan: `Halaman scan ${f.name} hal. ${page} belum terbaca, isi manual`, _src: si, _page: page });
+          } else if (isScan) skipped += 1;
+        });
+        if (!made && !newRows.some((x) => x._src === si)) newRows.push({ ...blank(), jenis_pemeriksaan: '', catatan: `PDF ${f.name}`, _src: si, _page: 1 });
+        if (ocrFail) notes.push(`${f.name}: OCR tidak dapat dimuat (butuh koneksi internet). Halaman scan jadi baris kosong, isi manual dengan tombol "PDF".`);
+        else if (scanPages.length) notes.push(`${f.name}: ${made} sertifikat terisi otomatis${scanPages.length ? ' (OCR)' : ''}${skipped ? `, ${skipped} halaman bukan sertifikat dilewati` : ''}. Periksa kode unit, nomor surat, dan tanggal karena hasil OCR bisa keliru.`);
+        else if (made) notes.push(`${f.name}: ${made} sertifikat terbaca otomatis. Periksa hasilnya.`);
+        else notes.push(`${f.name}: isi sertifikat tidak terbaca otomatis. Isi manual dengan melihat PDF.`);
         if (f.size > MAX_PDF) notes.push(`${f.name} lebih dari 25 MB, datanya tersimpan tanpa lampiran PDF.`);
       } catch {
         notes.push(`${f.name}: gagal dibaca.`);

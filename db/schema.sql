@@ -86,3 +86,6 @@ CREATE TABLE IF NOT EXISTS uji_riksa_file (
 );
 ALTER TABLE uji_riksa ADD COLUMN IF NOT EXISTS file_id BIGINT REFERENCES uji_riksa_file(id) ON DELETE SET NULL;
 ALTER TABLE uji_riksa ADD COLUMN IF NOT EXISTS file_page INTEGER;
+
+CREATE INDEX IF NOT EXISTS inspections_kind_date_idx ON inspections (kind, inspected_on);
+CREATE INDEX IF NOT EXISTS inspections_asset_kind_idx ON inspections (asset_id, kind, inspected_on DESC);
