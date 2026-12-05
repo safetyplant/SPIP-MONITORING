@@ -5,7 +5,7 @@ export const runtime = 'nodejs';
 
 const HOURS = 2;
 
-// Buka kunci Mapping: kata sandi yang dipakai SAMA dengan kata sandi login.
+// Buka kunci halaman terproteksi.
 export async function POST(req) {
   const body = await req.json().catch(() => ({}));
   if (body.lock) {

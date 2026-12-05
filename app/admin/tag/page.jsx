@@ -23,8 +23,8 @@ async function loadTags(sp) {
   const f = parseFilters(sp);
   const tp = temuanParams(sp);
   const data = await loadTemuan(slugs.length
-    ? { start: '2000-01-01', end: today, st: 'menunggu' }
-    : { start: f.start, end: f.end, k: f.k, j: f.j, d: f.d, st: 'menunggu', q: tp.q });
+    ? { start: '2000-01-01', end: today, st: 'terbuka' }
+    : { start: f.from, end: f.to, k: f.k, j: f.j, d: f.d, st: 'terbuka', q: tp.q });
   const by = new Map();
   data.detail.forEach((r) => {
     if (slugs.length && !slugs.includes(r.slug)) return;

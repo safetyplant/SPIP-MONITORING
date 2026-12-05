@@ -26,6 +26,17 @@ export async function POST(req, { params }) {
   if (!asset) return bad('Aset tidak ditemukan.', 404);
   if (!asset.has_finding || asset.followed_up) return bad('Tidak ada temuan yang menunggu tindak lanjut.', 409);
 
+  // Catat juga closing per poin temuan pada inspeksi terakhir, supaya lead time tercatat.
+  const last = await sql`SELECT id, items FROM inspections WHERE asset_id = ${asset.id} AND kind = 'inspeksi' ORDER BY inspected_on DESC, id DESC LIMIT 1`;
+  const today = jakartaToday();
+  const fids = last[0] && Array.isArray(last[0].items) ? last[0].items.map((x, i) => (x.r === 'tem' ? `${last[0].id}:${i}` : null)).filter(Boolean) : [`a${asset.id}`];
+  const open = fids.length ? await sql`SELECT fid FROM finding_log WHERE fid = ANY(${fids}::text[]) AND status = 'closing'` : [];
+  const closed = new Set(open.map((x) => x.fid));
+  for (const fid of fids) {
+    if (closed.has(fid)) continue;
+    await sql`INSERT INTO finding_log (fid, asset_id, status, logged_on, nrp, name, note) VALUES (${fid}, ${asset.id}, 'closing', ${today}::date, ${nrp}, ${name}, ${note})`;
+  }
+
   await sql.transaction([
     sql`INSERT INTO inspections (asset_id, kind, inspected_on, nrp, inspector_name, result, items, notes)
         VALUES (${asset.id}, 'followup', ${jakartaToday()}::date, ${nrp}, ${name}, 'followup', '[]'::jsonb, ${note})`,

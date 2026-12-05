@@ -10,7 +10,7 @@ const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
 // Simpan hasil pratinjau (maks 300 baris). Baris dengan unit dan tanggal berlaku yang sama diperbarui, bukan digandakan.
 export async function POST(req) {
-  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci dengan kata sandi login.', 423);
+  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci terlebih dahulu.', 423);
   const body = await req.json().catch(() => null);
   if (!body || !Array.isArray(body.rows)) return bad('Data tidak terbaca.');
   if (!body.rows.length) return bad('Tidak ada baris untuk disimpan.');
@@ -53,7 +53,7 @@ export async function POST(req) {
 }
 
 export async function DELETE(req) {
-  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci dengan kata sandi login.', 423);
+  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci terlebih dahulu.', 423);
   const body = await req.json().catch(() => null);
   const id = Number(body && body.id);
   if (!Number.isInteger(id) || id <= 0) return bad('ID tidak valid.');
@@ -63,7 +63,7 @@ export async function DELETE(req) {
 
 // Ubah satu sertifikat (edit data). File PDF yang sudah terhubung dipertahankan.
 export async function PUT(req) {
-  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci dengan kata sandi login.', 423);
+  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci terlebih dahulu.', 423);
   const body = await req.json().catch(() => null);
   const id = Number(body && body.id);
   if (!Number.isInteger(id) || id <= 0) return bad('ID tidak valid.');

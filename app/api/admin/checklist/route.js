@@ -16,9 +16,9 @@ function newKey(n) {
   return `c_${slug}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-// Edit dan tambah checklist. Hanya admin yang sudah login dan membuka kunci (kata sandi login).
+// Edit dan tambah checklist. Hanya admin yang sudah login dan membuka kunci (kata sandi).
 export async function POST(req) {
-  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci dengan kata sandi login.', 423);
+  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci terlebih dahulu.', 423);
   const body = await req.json().catch(() => null);
   if (!body) return bad('Data tidak terbaca.');
   const sql = db();

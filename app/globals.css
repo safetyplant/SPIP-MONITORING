@@ -924,3 +924,25 @@ tr.lv0 td { background: color-mix(in srgb, var(--lime) 18%, var(--surface)); }
 .uji-form .field input, .ckx-body .field input, .ckx-body .field textarea { width: 100%; box-sizing: border-box; }
 .qr-card.qr-click { margin: 0; }
 .ckx-body .field small{display:block;margin-top:4px}
+/* ---------- v6.4 ---------- */
+.fa-modal { max-width: 560px; }
+.fa-body { padding: 12px 16px 16px; display: grid; gap: 10px; max-height: 78vh; overflow: auto; }
+.fa-body h4 { margin: 6px 0 0; font-size: 14px; }
+.fa-poin { margin: 0; font-size: 14px; }
+.fa-lt { display: flex; gap: 8px; flex-wrap: wrap; }
+.fa-lt span { background: #ecf7f5; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: var(--muted); }
+.fa-lt b { color: var(--text, #0b1f3a); margin-left: 4px; }
+.fa-log { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13.5px; }
+.fa-form { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+.fa-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fa-form input[type='text'], .fa-form input[type='date'], .fa-form input[type='password'], .fa-form textarea { width: 100%; box-sizing: border-box; }
+.chip-radio { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; font-size: 13.5px; }
+.pill.prog { background: #fef3c7; color: #92400e; }
+.lt-cell { font-size: 12px; line-height: 1.55; white-space: nowrap; text-align: left; }
+.lt-cell b { font-weight: 700; }
+.lt-tot { margin-top: 2px; padding-top: 2px; border-top: 1px dashed var(--line); }
+.rk-medal { font-weight: 800; }
+.pg-bar { display: block; height: 7px; border-radius: 99px; background: #e2ece9; margin-top: 4px; overflow: hidden; }
+.pg-bar i { display: block; height: 100%; background: linear-gradient(90deg, #0d9488, #84cc16); }
+.chip-x { display: inline-flex; gap: 6px; align-items: center; background: #e0f2f1; color: #0b5f59; padding: 4px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 600; }
+.row-on td { background: #ecfccb !important; }

@@ -12,7 +12,7 @@ const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 // Unggah PDF bertahap. Potongan pertama (x-part: 0) membuat file, potongan berikutnya (x-part: n, x-id) disambung.
 // File kecil cukup satu kali kirim tanpa header x-part.
 export async function POST(req) {
-  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci dengan kata sandi login.', 423);
+  if (!(await isUnlockedReq(req))) return bad('Terkunci. Buka kunci terlebih dahulu.', 423);
   const buf = Buffer.from(await req.arrayBuffer());
   if (!buf.length) return bad('File kosong.');
   if (buf.length > CHUNK + 1024) return bad('Potongan terlalu besar.', 413);

@@ -40,7 +40,7 @@ const DUP = 'Aset dengan Distrik, Kategori, Jenis, Detail jenis, Lokasi, dan Kod
 
 // Edit data langsung di aplikasi. Dilindungi middleware: hanya admin yang sudah login (/api/admin/*).
 export async function POST(req) {
-  if (!(await isUnlockedReq(req))) return bad('Mapping terkunci. Buka kunci dengan kata sandi login.', 423);
+  if (!(await isUnlockedReq(req))) return bad('Mapping terkunci. Buka kunci terlebih dahulu.', 423);
   const body = await req.json().catch(() => null);
   if (!body) return bad('Data tidak terbaca.');
 

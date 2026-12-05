@@ -10,7 +10,7 @@ export const revalidate = 0;
 export const metadata = { title: 'Edit uji riksa' };
 
 export default async function Page({ searchParams }) {
-  if (!(await isUnlocked())) return <LockScreen title="Edit uji riksa terkunci" hint="Masukkan kata sandi yang sama dengan kata sandi login untuk mengubah data uji riksa." />;
+  if (!(await isUnlocked())) return <LockScreen title="Edit uji riksa terkunci" hint="Masukkan kata sandi untuk mengubah data uji riksa." />;
   const id = Number((searchParams && searchParams.id) || 0);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const rows = await db()`

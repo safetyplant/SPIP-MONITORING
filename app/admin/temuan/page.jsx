@@ -3,7 +3,8 @@ import FilterForm from '@/components/FilterForm';
 import KatBadge from '@/components/KatBadge';
 import { filterOptions, parseFilters } from '@/lib/stats';
 import { loadTemuan, temuanParams } from '@/lib/temuan';
-import { fmtDate } from '@/lib/format';
+import FindingAction from '@/components/FindingAction';
+import { fmtDate, fmtDays } from '@/lib/format';
 import { qs } from '@/lib/qs';
 
 export const dynamic = 'force-dynamic';
@@ -45,12 +46,13 @@ export default async function Page({ searchParams }) {
   const f = parseFilters(sp); // periode bawaan: year to date
   const tp = temuanParams(sp);
   const page = Math.max(1, parseInt(one(sp.page), 10) || 1);
-  const [options, data] = await Promise.all([filterOptions(), loadTemuan({ start: f.start, end: f.end, ...tp, k: f.k || tp.k, j: f.j || tp.j, d: f.d || tp.d })]);
+  const [options, data] = await Promise.all([filterOptions(), loadTemuan({ start: f.from, end: f.to, ...tp, k: f.k || tp.k, j: f.j || tp.j, d: f.d || tp.d })]);
 
   const pages = Math.max(1, Math.ceil(data.detail.length / PAGE));
   const rows = data.detail.slice((page - 1) * PAGE, page * PAGE);
   const top = data.poinRank.slice(0, 15);
-  const fuPct = data.total ? ((data.total - data.menunggu) / data.total) * 100 : 0;
+  const P = (n) => (data.total ? `${((n / data.total) * 100).toFixed(1).replace('.', ',')}%` : '0%');
+  const clPct = data.total ? (data.closing / data.total) * 100 : 0;
   const maxP = top[0]?.jumlah || 1;
   const keep = { start: f.start, end: f.end, k: f.k, j: f.j, d: f.d, st: tp.st, q: tp.q };
 
@@ -61,8 +63,10 @@ export default async function Page({ searchParams }) {
           <span>Status</span>
           <select name="st" defaultValue={tp.st}>
             <option value="">Semua</option>
-            <option value="menunggu">Menunggu tindak lanjut</option>
-            <option value="selesai">Sudah ditindaklanjuti</option>
+            <option value="menunggu">Menunggu (belum ada progres)</option>
+            <option value="progres">Progres perbaikan</option>
+            <option value="selesai">Closing</option>
+            <option value="terbuka">Belum closing (menunggu + progres)</option>
           </select>
         </label>
         <label className="field">
@@ -72,20 +76,24 @@ export default async function Page({ searchParams }) {
       </FilterForm>
 
       <div className="row noprint" style={{ margin: '4px 0 10px' }}>
-        <Link className="btn danger" href={`/admin/tag${qs({ all: 1, start: f.start, end: f.end, k: f.k, j: f.j, d: f.d, q: tp.q })}`} target="_blank">Cetak semua tag peralatan rusak (menunggu)</Link>
+        <Link className="btn danger" href={`/admin/tag${qs({ all: 1, start: f.start, end: f.end, k: f.k, j: f.j, d: f.d, q: tp.q })}`} target="_blank">Cetak semua tag peralatan rusak (belum closing)</Link>
       </div>
 
       <section className="kpis kpis5">
-        <div className="tile" style={{ '--tc': 'var(--c-tem)' }}><div className="tile-l">Total temuan</div><div className="tile-v">{data.total.toLocaleString('id-ID')}</div><div className="tile-s">poin berstatus Temuan</div></div>
-        <div className="tile" style={{ '--tc': 'var(--teal)' }}><div className="tile-l">Unit terdampak</div><div className="tile-v">{data.unitCount.toLocaleString('id-ID')}</div><div className="tile-s">kode unit / item berbeda</div></div>
-        <div className="tile" style={{ '--tc': 'var(--c-belum)' }}><div className="tile-l">Menunggu tindak lanjut</div><div className="tile-v">{data.menunggu.toLocaleString('id-ID')}</div><div className="tile-s">{(100 - fuPct).toFixed(1).replace('.', ',')}% dari {data.total.toLocaleString('id-ID')} temuan</div></div>
+        <div className="tile" style={{ '--tc': 'var(--c-tem)' }}><div className="tile-l">Total temuan</div><div className="tile-v">{data.total.toLocaleString('id-ID')}</div><div className="tile-s">{data.unitCount.toLocaleString('id-ID')} unit terdampak</div></div>
+        <div className="tile" style={{ '--tc': 'var(--c-belum)' }}><div className="tile-l">Menunggu</div><div className="tile-v">{data.menunggu.toLocaleString('id-ID')}<span className="tile-pct">{P(data.menunggu)}</span></div><div className="tile-s">belum ada progres</div></div>
+        <div className="tile" style={{ '--tc': '#f59e0b' }}><div className="tile-l">Progres perbaikan</div><div className="tile-v">{data.progres.toLocaleString('id-ID')}<span className="tile-pct">{P(data.progres)}</span></div><div className="tile-s">sedang diperbaiki</div></div>
         <div className="tile" style={{ '--tc': '#0d9488' }}>
-          <div className="tile-l">Persentase tindak lanjut</div>
-          <div className="tile-v">{fuPct.toFixed(1).replace('.', ',')}%</div>
-          <div className="tile-s">{(data.total - data.menunggu).toLocaleString('id-ID')} dari {data.total.toLocaleString('id-ID')} sudah ditindaklanjuti</div>
-          <div className="fu-meter" aria-hidden="true"><i style={{ width: `${fuPct}%` }} /></div>
+          <div className="tile-l">Closing</div>
+          <div className="tile-v">{data.closing.toLocaleString('id-ID')}<span className="tile-pct">{P(data.closing)}</span></div>
+          <div className="tile-s">tindak lanjut (progres + closing): {P(data.progres + data.closing)}</div>
+          <div className="fu-meter" aria-hidden="true"><i style={{ width: `${clPct}%` }} /></div>
         </div>
-        <div className="tile" style={{ '--tc': 'var(--lime-2)' }}><div className="tile-l">Temuan teratas</div><div className="tile-v tile-v-sm">{top[0] ? top[0].label : '–'}</div><div className="tile-s">{top[0] ? `${top[0].jumlah}× di ${top[0].unit} unit` : ''}</div></div>
+        <div className="tile" style={{ '--tc': 'var(--lime-2)' }}>
+          <div className="tile-l">Rata-rata lead time</div>
+          <div className="tile-v">{data.lead.total == null ? '–' : `${String(data.lead.total).replace('.', ',')} hari`}</div>
+          <div className="tile-s">temuan → closing{data.lead.progres != null ? ` · ke progres ${String(data.lead.progres).replace('.', ',')} hr` : ''}{data.lead.closing != null ? ` · progres → closing ${String(data.lead.closing).replace('.', ',')} hr` : ''}</div>
+        </div>
       </section>
 
       {!data.total && <div className="card empty"><p className="muted">Tidak ada temuan pada periode dan filter ini.</p></div>}
@@ -101,7 +109,7 @@ export default async function Page({ searchParams }) {
                   <th className="l">Poin temuan</th>
                   <th>Jumlah temuan</th>
                   <th>Unit terdampak</th>
-                  <th>Menunggu</th>
+                  <th>Terbuka</th>
                   <th>Terakhir</th>
                 </tr>
               </thead>
@@ -123,7 +131,7 @@ export default async function Page({ searchParams }) {
           <div className="rk-two">
             <RankBox title="Peringkat jenis / detail jenis" head={['No', 'Jenis (kategori)', 'Temuan', 'Unit', 'Terakhir']}
               rows={data.jenisRank.slice(0, 10).map((g) => [g.rank, g.label, g.jumlah, g.unit, fmtDate(g.terakhir)])} />
-            <RankBox title="Unit paling sering temuan" head={['No', 'Kode unit · item', 'Temuan', 'Menunggu', 'Terakhir']}
+            <RankBox title="Unit paling sering temuan" head={['No', 'Kode unit · item', 'Temuan', 'Terbuka', 'Terakhir']}
               rows={data.unitRank.slice(0, 10).map((g) => [g.rank, <Link key={g.key} href={`/admin/riwayat/${g.key}`}>{g.label}</Link>, g.jumlah, g.menunggu, fmtDate(g.terakhir)])} />
           </div>
 
@@ -141,6 +149,7 @@ export default async function Page({ searchParams }) {
                   <th className="l">Keterangan</th>
                   <th className="l">Pemeriksa</th>
                   <th>Peringkat · frekuensi</th>
+                  <th className="l">Lead time</th>
                   <th>Status</th>
                   <th>Aksi</th>
                 </tr>
@@ -157,10 +166,19 @@ export default async function Page({ searchParams }) {
                     <td className="l">{r.ket || '–'}</td>
                     <td className="l"><b>{r.pemeriksa}</b>{r.nrp && r.nrp !== '–' ? <><br /><span className="muted small">NRP {r.nrp}</span></> : null}</td>
                     <td className="nowrap">#{r.rank} · {r.frek}×</td>
-                    <td><span className={`pill ${r.selesai ? 'ok' : 'warn'}`}>{r.selesai ? 'Selesai' : 'Menunggu'}</span></td>
+                    <td className="lt-cell">
+                      <div>Ke progres: <b>{fmtDays(r.lt_progres)}</b></div>
+                      <div>Progres → closing: <b>{fmtDays(r.lt_closing)}</b></div>
+                      <div className="lt-tot">{r.status === 'closing' ? 'Total' : 'Berjalan'}: <b>{r.status === 'closing' ? fmtDays(r.lt_total) : fmtDays(r.umur)}</b></div>
+                    </td>
                     <td className="nowrap">
+                      <span className={`pill ${r.status === 'closing' ? 'ok' : r.status === 'progres' ? 'prog' : 'warn'}`}>{r.status === 'closing' ? 'Closing' : r.status === 'progres' ? 'Progres' : 'Menunggu'}</span>
+                      {r.status === 'closing' && r.tgl_closing ? <><br /><span className="muted small">{fmtDate(r.tgl_closing)}</span></> : null}
+                    </td>
+                    <td className="nowrap">
+                      <FindingAction f={{ fid: r.fid, status: r.status, tgl: r.tgl, poin: r.poin, ket: r.ket, kode: r.kode_aset, item: r.detail_jenis || r.jenis, logs: r.logs, lt_progres: r.lt_progres, lt_closing: r.lt_closing, lt_total: r.lt_total, umur: r.umur, tgl_closing: r.tgl_closing }} />{' '}
                       <Link className="btn sm" href={`/i/${r.slug}`} target="_blank">Buka</Link>{' '}
-                      {!r.selesai ? <Link className="btn sm danger" href={`/admin/tag?slug=${r.slug}`} target="_blank" title="Cetak tag peralatan rusak">Tag rusak</Link> : null}
+                      {r.status !== 'closing' ? <Link className="btn sm danger" href={`/admin/tag?slug=${r.slug}`} target="_blank" title="Cetak tag peralatan rusak">Tag rusak</Link> : null}
                     </td>
                   </tr>
                 ))}
@@ -173,6 +191,54 @@ export default async function Page({ searchParams }) {
             <span className="muted small">Halaman {page} dari {pages}</span>
             {page < pages ? <Link className="btn" href={`/admin/temuan${qs({ ...keep, page: page + 1 })}`}>Berikutnya</Link> : <span />}
           </div>
+
+          <h2 className="sec">Lead time per kategori</h2>
+          <div className="tscroll">
+            <table className="gt-fit">
+              <thead>
+                <tr>
+                  <th className="l">Kategori</th><th>Temuan</th><th>Menunggu</th><th>Progres</th><th>Closing</th>
+                  <th>Rata-rata ke progres</th><th>Rata-rata progres → closing</th><th>Rata-rata total (temuan → closing)</th><th>Rata-rata umur yang masih terbuka</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.leadKat.map((g) => (
+                  <tr key={g.kategori}>
+                    <td className="l"><KatBadge kategori={g.kategori} /></td>
+                    <td>{g.total}</td><td>{g.menunggu}</td><td>{g.progres}</td><td>{g.closing}</td>
+                    <td>{g.avgProgres == null ? '–' : `${String(g.avgProgres).replace('.', ',')} hari`}</td>
+                    <td>{g.avgClosing == null ? '–' : `${String(g.avgClosing).replace('.', ',')} hari`}</td>
+                    <td><b>{g.avgTotal == null ? '–' : `${String(g.avgTotal).replace('.', ',')} hari`}</b></td>
+                    <td>{g.avgUmur == null ? '–' : `${String(g.avgUmur).replace('.', ',')} hari`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h2 className="sec">Riwayat perbaikan ({data.riwayat.length.toLocaleString('id-ID')})</h2>
+          {data.riwayat.length ? (
+            <div className="tscroll">
+              <table className="gt-fit">
+                <thead>
+                  <tr><th className="l">Tanggal</th><th className="l">Kode unit · item</th><th className="l">Poin temuan</th><th>Status</th><th className="l">Oleh</th><th className="l">Catatan perbaikan</th><th>Setelah temuan</th></tr>
+                </thead>
+                <tbody>
+                  {data.riwayat.slice(0, 60).map((l) => (
+                    <tr key={l.id}>
+                      <td className="l nowrap">{fmtDate(l.tgl)}</td>
+                      <td className="l"><Link href={`/admin/riwayat/${l.slug}`}>{l.kode ? `${l.kode} · ` : ''}{l.item}</Link></td>
+                      <td className="l">{l.poin}</td>
+                      <td><span className={`pill ${l.status === 'closing' ? 'ok' : 'prog'}`}>{l.status === 'closing' ? 'Closing' : 'Progres'}</span></td>
+                      <td className="l"><b>{l.name}</b><br /><span className="muted small">NRP {l.nrp}</span></td>
+                      <td className="l">{l.note}</td>
+                      <td className="nowrap">{fmtDays(Math.max(0, Math.round((Date.parse(l.tgl) - Date.parse(l.tgl_temuan)) / 86400000)))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <div className="card empty"><p className="muted">Belum ada catatan perbaikan. Tekan Update pada temuan untuk mencatat progres atau closing.</p></div>}
         </>
       )}
     </>

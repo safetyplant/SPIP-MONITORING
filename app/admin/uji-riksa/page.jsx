@@ -1,5 +1,6 @@
 import PdfLink from '@/components/PdfLink';
 import Link from 'next/link';
+import AutoFilter from '@/components/AutoFilter';
 import { loadLatest, loadJenisOptions, loadAllLatestCounts, sisaText, SOON_DAYS } from '@/lib/ujiriksa';
 import { fmtDate } from '@/lib/format';
 import { qs } from '@/lib/qs';
@@ -58,6 +59,7 @@ export default async function Page({ searchParams }) {
       </div>
 
       <form className="filters" action="/admin/uji-riksa" method="get">
+        <AutoFilter />
         <div className="filter-grid">
         <label className="field">
           <span>Status</span>
@@ -122,7 +124,7 @@ export default async function Page({ searchParams }) {
             ))}
             {!rows.length && (
               <tr><td colSpan={17} className="muted" style={{ padding: 18 }}>
-                {counts.total ? 'Tidak ada data pada filter ini.' : 'Belum ada data uji riksa. Isi lewat menu Data & Excel (terkunci dengan kata sandi login), atau muat draf dari dokumen sertifikat Anda.'}
+                {counts.total ? 'Tidak ada data pada filter ini.' : 'Belum ada data uji riksa. Isi lewat menu Data & Excel (terkunci kata sandi), atau muat draf dari dokumen sertifikat Anda.'}
               </td></tr>
             )}
           </tbody>

@@ -55,7 +55,7 @@ const bad = (error, status = 400) => NextResponse.json({ error }, { status });
 
 // Impor bertahap: start (buat batch) -> rows (maks 500 baris per panggilan) -> finish (mode replace menonaktifkan aset yang tidak ada di file).
 export async function POST(req) {
-  if (!(await isUnlockedReq(req))) return bad('Data & Excel terkunci. Buka kunci dengan kata sandi login.', 423);
+  if (!(await isUnlockedReq(req))) return bad('Data & Excel terkunci. Buka kunci terlebih dahulu.', 423);
   const body = await req.json().catch(() => null);
   if (!body) return bad('Data tidak terbaca.');
   const sql = db();

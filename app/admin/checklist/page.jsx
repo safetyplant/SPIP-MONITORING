@@ -13,7 +13,7 @@ export const metadata = { title: 'Daftar checklist' };
 export default async function Page({ searchParams }) {
   const edit = String((searchParams && searchParams.edit) || '') === '1';
   if (edit && !(await isUnlocked())) {
-    return <LockScreen title="Edit checklist terkunci" hint="Masukkan kata sandi yang sama dengan kata sandi login untuk mengubah atau menambah checklist." />;
+    return <LockScreen title="Edit checklist terkunci" hint="Masukkan kata sandi untuk mengubah atau menambah checklist." />;
   }
   const list = await loadTemplates({ withHidden: edit });
 
@@ -63,7 +63,7 @@ export default async function Page({ searchParams }) {
           </details>
         ))}
       </div>
-      <p className="muted small">Poin pemeriksaan ini draf awal. Cocokkan dengan SOP, standar pabrikan, dan ketentuan perusahaan sebelum dijadikan acuan resmi. Untuk mengubahnya, buka Mode edit (kata sandi login).</p>
+      <p className="muted small">Poin pemeriksaan ini draf awal. Cocokkan dengan SOP, standar pabrikan, dan ketentuan perusahaan sebelum dijadikan acuan resmi. Untuk mengubahnya, buka Mode edit (kata sandi).</p>
     </>
   );
 }

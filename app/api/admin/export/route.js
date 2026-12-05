@@ -34,7 +34,7 @@ export async function GET(req) {
   const type = new URL(req.url).searchParams.get('type');
   // Data master aset dan template impor ikut terkunci seperti halaman Data & Excel.
   if ((type === 'assets' || type === 'template' || type === 'ujiriksa' || type === 'ujiriksa-template') && !(await isUnlockedReq(req))) {
-    return NextResponse.json({ error: 'Terkunci. Buka kunci di halaman Data & Excel dengan kata sandi login.' }, { status: 423 });
+    return NextResponse.json({ error: 'Terkunci. Buka kunci terlebih dahulu di halaman Data & Excel.' }, { status: 423 });
   }
   const sql = db();
   const wb = XLSX.utils.book_new();

@@ -13,7 +13,7 @@ export const revalidate = 0;
 export const metadata = { title: 'Data & Excel' };
 
 export default async function Page() {
-  if (!(await isUnlocked())) return <LockScreen title="Data & Excel terkunci" hint="Masukkan kata sandi yang sama dengan kata sandi login untuk membuka impor dan unduhan data." />;
+  if (!(await isUnlocked())) return <LockScreen title="Data & Excel terkunci" hint="Masukkan kata sandi untuk membuka impor dan unduhan data." />;
   const options = await filterOptions();
   const today = jakartaToday();
   const [c] = await db()`
