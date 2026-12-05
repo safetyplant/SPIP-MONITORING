@@ -135,3 +135,9 @@ Logo KPP Mining, CISS, dan ASTO ada di `public/logos` (kpp.png, ciss.png, asto.p
 - Checklist: tombol "Mode edit / tambah" (`/admin/checklist?edit=1`, terkunci kata sandi login). Ubah nama, dasar regulasi, kata kunci pencocokan, dan poin; tambah checklist baru; sembunyikan atau kembalikan checklist bawaan. Data di tabel `checklist_custom` (dibuat otomatis, atau jalankan `db/migrations/006-checklist-custom.sql`). Checklist bawaan di `lib/checklists.js` tidak diubah.
 - Dashboard: "Rincian tabel (angka lengkap dan ACH)" dihapus.
 - Temuan: kartu baru "Persentase tindak lanjut" (ditindaklanjuti / total temuan) dengan bar.
+
+## Pembaruan v6.4
+- Teks layar kunci tidak lagi menyebut kata sandi login.
+- Filter tanggal kosong secara bawaan (semua periode). Pilihan dropdown dan tanggal langsung diterapkan; kolom cari menunggu jeda mengetik. Catatan: dengan tanggal kosong, "Sudah" di Dashboard/Achievement berarti pernah diinspeksi; isi tanggal atau pakai tombol Bulan ini untuk hitungan per periode.
+- Temuan: status Menunggu, Progres, Closing. Tombol Update per temuan (terkunci kata sandi) mencatat progres/closing beserta nama, NRP, tanggal, catatan. Kolom lead time (ke progres, progres → closing, total atau berjalan), rata-rata lead time, tabel lead time per kategori, dan Riwayat perbaikan. Tabel baru `finding_log` (otomatis, atau `db/migrations/007-finding-log.sql`). Tindak lanjut dari halaman checklist ikut tercatat sebagai closing.
+- Menu Pengawas: peringkat pengawas (jumlah inspeksi, unit, hari, temuan, progres/closing dicatat) dan riwayat inspeksi per pengawas.

@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-// Layar kunci Mapping. Kata sandi = kata sandi login aplikasi.
-export function LockScreen({ title = 'Mapping Detail Jenis & Lokasi terkunci', hint = 'Masukkan kata sandi yang sama dengan kata sandi login untuk membuka data.' }) {
+// Layar kunci (Mapping, Data & Excel, edit).
+export function LockScreen({ title = 'Mapping Detail Jenis & Lokasi terkunci', hint = 'Masukkan kata sandi untuk membuka data.' }) {
   const router = useRouter();
   const [pw, setPw] = useState('');
   const [err, setErr] = useState('');

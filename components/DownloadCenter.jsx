@@ -12,7 +12,7 @@ const qs = (o) => {
 
 // Pusat unduhan: laporan PPT dan Excel dikumpulkan di satu tempat. QR per unit diunduh dari menu QR.
 export default function DownloadCenter({ options, year, today }) {
-  const [f, setF] = useState({ start: `${year}-01-01`, end: today, d: '', k: '', j: '', y: String(year) });
+  const [f, setF] = useState({ start: '', end: '', d: '', k: '', j: '', y: String(year) });
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
 
   const base3 = { d: f.d, k: f.k, j: f.j };

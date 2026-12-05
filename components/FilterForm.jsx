@@ -1,5 +1,6 @@
 import { jakartaToday, monthStart, monthEnd, prevMonth } from '@/lib/format';
 import { qs } from '@/lib/qs';
+import AutoFilter from '@/components/AutoFilter';
 
 // Form filter berbasis GET, dirender di server (tanpa JavaScript di browser).
 function Select({ name, label, value, options }) {
@@ -58,6 +59,7 @@ export default function FilterForm({ f, options, action, period = true, full = f
         )}
         {children}
       </div>
+      <AutoFilter />
       <div className="row">
         <button className="btn primary" type="submit">
           Terapkan
